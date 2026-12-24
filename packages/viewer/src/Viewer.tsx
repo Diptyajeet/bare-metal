@@ -23,7 +23,7 @@ export type ViewerProps = Callbacks & {
 };
 
 /** Times a few complete frames, waiting for the GPU each time, and picks the best level that leaves room to spare. */
-async function measure(stage: Stage, r: THREE.WebGPURenderer): Promise<{ tier: Tier; ms: number }> {
+async function measure(stage: Stage, r: THREE.WebGPURenderer, frames = 9): Promise<{ tier: Tier; ms: number }> {
   const device = (r.backend as unknown as { device?: { queue: { onSubmittedWorkDone(): Promise<void> } } }).device;
   const gl = (r.backend as unknown as { gl?: WebGL2RenderingContext }).gl;
   const done = async () => {
@@ -33,7 +33,7 @@ async function measure(stage: Stage, r: THREE.WebGPURenderer): Promise<{ tier: T
   };
   const times: number[] = [];
   stage.measuring = true;
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < frames; i++) {
     // three.js draws its passes once per screen refresh, so a second frame within the same one would measure nothing
     await new Promise((r) => requestAnimationFrame(r));
     const t = performance.now();
@@ -43,7 +43,7 @@ async function measure(stage: Stage, r: THREE.WebGPURenderer): Promise<{ tier: T
   }
   stage.measuring = false;
   stage.wake();
-  const ms = times.slice(3).sort((a, b) => a - b)[3]!;
+  const ms = times.slice(3).sort((a, b) => a - b)[3] ?? 0;
   return { ms, tier: ms < 3 ? 'ultra' : ms < 6.5 ? 'high' : ms < 17 ? 'medium' : 'low' };
 }
 
@@ -62,17 +62,29 @@ function Scene(p: ViewerProps & { labels: RefObject<HTMLDivElement | null> }) {
 
   useLayoutEffect(() => {
     const renderer = gl as unknown as THREE.WebGPURenderer;
+    let latest: [number, number, boolean] = [0, 1, true];
     const cb: Callbacks = {
       onHover: (...a) => live.current.onHover(...a), onTap: (...a) => live.current.onTap(...a), onCamera: (...a) => live.current.onCamera(...a),
       onError: (...a) => live.current.onError(...a), onSettled: () => live.current.onSettled(),
       onProgress: (done, total, first) => {
-        live.current.onProgress(done, total, first);
-        if (first && done === 1 && live.current.tier === 'auto') void measure(s, renderer).then(({ tier, ms }) => {
-          if (stage.current !== s || live.current.tier !== 'auto') return;
-          s.setTier(tier);
-          setDpr(Math.min(window.devicePixelRatio, TIERS[tier].dpr));
-          live.current.onTier(tier, ms);
-        });
+        latest = [done, total, first];
+        if (s.ready) { live.current.onProgress(...latest); return; }
+        if (done !== 1) return;
+        // the still picture stays until the shaders are built, so that they do not hold up the first clicks
+        void (async () => {
+          if (live.current.tier === 'auto') {
+            const { tier, ms } = await measure(s, renderer);
+            if (stage.current === s && live.current.tier === 'auto') {
+              s.setTier(tier);
+              setDpr(Math.min(window.devicePixelRatio, TIERS[tier].dpr));
+              live.current.onTier(tier, ms);
+            }
+          }
+          if (stage.current === s) await measure(s, renderer, 2);
+          if (stage.current !== s) return;
+          s.ready = true;
+          live.current.onProgress(...latest);
+        })();
       },
     };
     const { release, manifest, base, view, tier, reduced, labels, opening } = live.current;

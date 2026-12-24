@@ -15,3 +15,4 @@ coverage/
 /apps/web/public/packages-private/
 *.log
 .claude/settings.local.json
+__pycache__/

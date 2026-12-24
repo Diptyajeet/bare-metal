@@ -34,7 +34,7 @@ export const createUniforms = () => ({
 });
 
 export type ClassName = 'tech' | 'paint' | 'carbon' | 'glass';
-export type Materials = { solid: Record<ClassName, THREE.NodeMaterial>; ghost: THREE.NodeMaterial; ghostDepth: THREE.NodeMaterial; pick: THREE.NodeMaterial; pickGhost: { value: number }; dispose(): void };
+export type Materials = { solid: Record<ClassName, THREE.NodeMaterial>; /** The same, with both sides drawn, for a car that is cut open. */ open: Record<ClassName, THREE.NodeMaterial>; ghost: THREE.NodeMaterial; ghostDepth: THREE.NodeMaterial; pick: THREE.NodeMaterial; pickGhost: { value: number }; dispose(): void };
 
 export function createMaterials(table: StyleTable, u: Uniforms): Materials {
   const id = attribute('aId', 'float').add(0.5).toInt();
@@ -132,7 +132,10 @@ export function createMaterials(table: StyleTable, u: Uniforms): Materials {
   pick.side = THREE.DoubleSide;
 
   const solid = { tech, paint, carbon, glass };
-  return { solid, ghost, ghostDepth, pick, pickGhost: pickGhost as unknown as { value: number }, dispose: () => [...Object.values(solid), ghost, ghostDepth, pick].forEach((m) => m.dispose()) };
+  // separate materials, because changing the side of one builds its shader again each time
+  const both = (m: THREE.NodeMaterial) => { const c = m.clone() as THREE.NodeMaterial; c.side = THREE.DoubleSide; return c; };
+  const open = { tech: both(tech), paint: both(paint), carbon: both(carbon), glass };
+  return { solid, open, ghost, ghostDepth, pick, pickGhost: pickGhost as unknown as { value: number }, dispose: () => [...Object.values(solid), open.tech, open.paint, open.carbon, ghost, ghostDepth, pick].forEach((m) => m.dispose()) };
 }
 
 /** Long overhead lights and a faint horizon: the only light source of the studio. */

@@ -10,7 +10,7 @@ import { FlowLayer } from './flows.ts';
 import { flowKinds } from './flow-style.ts';
 import { INTERNAL, boundsOf, buildSlots, createLayout, inFocus, neededPackages, type Slot, type Target } from './layout.ts';
 import { COLS, StyleTable, createBackdrop, createEnvironment, createFloor, createMaterials, createUniforms } from './materials.ts';
-import { buildMeshes, loadPackage, type Built } from './model.ts';
+import { buildMeshes, buildPrimer, loadPackage, type Built } from './model.ts';
 import { REST, outputDegrees, poseSlot, wheelDegrees, type Pose } from './motion.ts';
 import { Rig, type Insets } from './rig.ts';
 import { PAINTS, WHEELS, type Cam, type View } from './state.ts';
@@ -89,6 +89,8 @@ export class Stage {
   stats = { frames: 0 };
   /** Set while frames are being timed, so that no other frame gets in between. */
   measuring = false;
+  /** True once the 3D picture may replace the still one: the shaders are built and the level is chosen. */
+  ready = false;
 
   constructor(private o: Options, view: View) {
     this.slots = buildSlots(o.release, o.manifest);
@@ -207,7 +209,9 @@ export class Stage {
     job = loadPackage(`${this.o.base}/${info.file}`, pkg, this.slots, this.abort.signal).then((model) => {
       if (this.disposed) { model.geometries.forEach((g) => g.geometry.dispose()); return; }
       const b = buildMeshes(pkg, model, this.mats);
+      this.dress(b);
       this.built.set(pkg, b);
+      if (!this.primer.length) { this.primer = buildPrimer(model.geometries[0]!.geometry, this.mats); this.scene.add(...this.primer); }
       this.scene.add(...b.solid, ...b.ghost);
       this.pickScene.add(...b.pick);
       this.slots.forEach((s, i) => { if (s.pkg === pkg) { this.shown[i]!.solid = 0; this.shown[i]!.ghost = 0; } });
@@ -236,6 +240,8 @@ export class Stage {
   setTier(tier: Tier) {
     const q = TIERS[tier];
     this.o.tier = tier;
+    // another level draws into other images, which needs other shaders
+    this.primer.forEach((m) => (m.visible = true));
     this.pipeline?.dispose();
     this.pipeline = null;
     if (this.floor) { this.scene.remove(this.floor); this.floor.geometry.dispose(); (this.floor.material as THREE.Material).dispose(); this.floor.userData['mirror']?.removeFromParent(); (this.floor.userData['node'] as { dispose?: () => void } | undefined)?.dispose?.(); }
@@ -430,36 +436,22 @@ export class Stage {
     this.o.renderer.info.reset();
     if (this.pipeline) this.pipeline.render();
     else this.o.renderer.render(this.scene, this.rig.camera);
+    this.primer.forEach((m) => (m.visible = false));
     this.stats.frames++;
     const again = busy || this.dirty;
     this.dirty = false;
-    if (!again && !this.settled) { this.settled = true; this.o.callbacks.onSettled(); if (this.built.size === Object.keys(this.o.manifest.packages).length) void this.warm(); }
+    if (!again && !this.settled) { this.settled = true; this.o.callbacks.onSettled(); }
     return again;
   }
   private setCaps(on: boolean) {
     if (this.capSide === on) return;
     this.capSide = on;
     this.set('cutOn', on ? 1 : 0);
-    for (const k of ['tech', 'paint', 'carbon'] as const) { this.mats.solid[k].side = on ? THREE.DoubleSide : THREE.FrontSide; this.mats.solid[k].needsUpdate = true; }
+    for (const b of this.built.values()) this.dress(b);
   }
+  private dress(b: Built) { const set = this.capSide ? this.mats.open : this.mats.solid; b.solid.forEach((m, i) => (m.material = set[b.classes[i]!])); }
 
-  private warmed = false;
-  /** Prepares the shaders for cutting while nobody is waiting, one at a time. Otherwise the first cut would stop the page for a quarter of a second. */
-  private async warm() {
-    if (this.warmed) return;
-    this.warmed = true;
-    const idle = () => new Promise<void>((r) => { if (typeof requestIdleCallback === 'function') requestIdleCallback(() => r(), { timeout: 2000 }); else setTimeout(r, 200); });
-    for (const k of ['tech', 'paint', 'carbon'] as const) {
-      await idle();
-      if (this.disposed || this.capSide) return;
-      this.mats.solid[k].side = THREE.DoubleSide; this.mats.solid[k].needsUpdate = true;
-      this.wake();
-      await new Promise((r) => setTimeout(r, 60));
-      if (this.disposed || this.capSide) return;
-      this.mats.solid[k].side = THREE.FrontSide; this.mats.solid[k].needsUpdate = true;
-    }
-    this.wake();
-  }
+  private primer: THREE.Mesh[] = [];
 
   /** Draws object numbers into a tiny image under the finger. Finds small parts without testing a million triangles. */
   private async pickAt(x: number, y: number, r: number): Promise<{ parts: string[]; exact: boolean; front: boolean; node: string | null }> {
@@ -580,7 +572,7 @@ export class Stage {
   /** Live numbers for the instrument readout and the tests. */
   read() {
     const i = this.o.renderer.info;
-    return { deg: this.spinDeg % 720, crankSpeed: this.speed, firing: firingFrequency(this.view.rpm), calls: i.render.drawCalls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, loaded: [...this.built.keys()], settled: this.settled, opening: !!this.opening, cam: this.rig.now, tier: this.o.tier };
+    return { ready: this.ready, deg: this.spinDeg % 720, crankSpeed: this.speed, firing: firingFrequency(this.view.rpm), calls: i.render.drawCalls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, loaded: [...this.built.keys()], settled: this.settled, opening: !!this.opening, cam: this.rig.now, tier: this.o.tier };
   }
   /** Distance of every object from its assembled place. Used to check "put it back together". */
   offsets() { return Math.max(...this.shown.map((s) => Math.hypot(...s.offset))); }
@@ -597,6 +589,7 @@ export class Stage {
     this.pickTarget.dispose();
     this.scene.environment?.dispose();
     this.floor?.geometry.dispose();
+    this.primer[0]?.geometry.dispose();
     (this.floor?.material as THREE.Material | undefined)?.dispose();
     this.labelEls.forEach((e) => e.remove());
   }

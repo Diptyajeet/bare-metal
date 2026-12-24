@@ -95,7 +95,18 @@ async function merge(scene: THREE.Object3D, byName: Map<string, Slot>, signal: A
   };
 }
 
-export type Built = { solid: THREE.Mesh[]; ghost: THREE.Mesh[]; pick: THREE.Mesh[]; pkg: string; dispose(): void };
+export type Built = { solid: THREE.Mesh[]; classes: ClassName[]; ghost: THREE.Mesh[]; pick: THREE.Mesh[]; pkg: string; dispose(): void };
+/** One triangle for every material. Drawing it once prepares the shader, so the first X-ray or cut does not have to wait. */
+export function buildPrimer(from: THREE.BufferGeometry, mats: Materials): THREE.Mesh[] {
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(from.attributes) as [string, THREE.BufferAttribute][]) g.setAttribute(name, new THREE.BufferAttribute(a.array.slice(0, 3 * a.itemSize), a.itemSize, a.normalized));
+  if (from.index) g.setIndex(new THREE.BufferAttribute(new Uint32Array([0, 1, 2]), 1));
+  return [mats.solid.tech, mats.solid.paint, mats.solid.carbon, mats.solid.glass, mats.open.tech, mats.open.paint, mats.open.carbon, mats.ghostDepth, mats.ghost].map((m) => {
+    const o = new THREE.Mesh(g, m);
+    o.frustumCulled = false;
+    return o;
+  });
+}
 export function buildMeshes(pkg: string, model: PackageModel, mats: Materials): Built {
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, order: number) => {
     const o = new THREE.Mesh(g, m);
@@ -107,5 +118,5 @@ export function buildMeshes(pkg: string, model: PackageModel, mats: Materials): 
   const solid = model.geometries.map(({ cls, geometry }) => mesh(geometry, mats.solid[cls], cls === 'glass' ? 4 : 0));
   const ghost = model.geometries.flatMap(({ geometry }) => [mesh(geometry, mats.ghostDepth, 2), mesh(geometry, mats.ghost, 3)]);
   const pick = model.geometries.map(({ geometry }) => mesh(geometry, mats.pick, 0));
-  return { pkg, solid, ghost, pick, dispose: () => model.geometries.forEach((g) => g.geometry.dispose()) };
+  return { pkg, classes: model.geometries.map((g) => g.cls), solid, ghost, pick, dispose: () => model.geometries.forEach((g) => g.geometry.dispose()) };
 }

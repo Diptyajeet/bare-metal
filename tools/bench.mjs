@@ -81,7 +81,7 @@ for (const [name, url, size] of [['Car, desktop', '/m4', [1440, 900]], ['Car, ph
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.web.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.web.cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) window.web.inp = Math.max(window.web.inp, e.duration); }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
-    const t = setInterval(() => { if (window.stage?.read().loaded.length) { window.web.first = performance.now(); clearInterval(t); } }, 50);
+    const t = setInterval(() => { if (window.stage?.read().ready) { window.web.first = performance.now(); clearInterval(t); } }, 50);
   });
   await q.goto(base + url);
   await q.waitForFunction(() => window.web.first > 0, null, { timeout: 30000 });
