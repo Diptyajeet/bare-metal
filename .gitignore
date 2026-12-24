@@ -14,5 +14,6 @@ coverage/
 /models-private/
 /apps/web/public/packages-private/
 *.log
-.claude/settings.local.json
+.claude/
 __pycache__/
+/apps/web/AGENTS.md

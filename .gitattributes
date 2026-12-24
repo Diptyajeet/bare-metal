@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.glb binary
+*.woff2 binary
+*.jpg binary
+*.png binary
+*.gif binary
+pnpm-lock.yaml linguist-generated=true
+packages/content/src/generated/** linguist-generated=true
+apps/web/drizzle/meta/** linguist-generated=true
