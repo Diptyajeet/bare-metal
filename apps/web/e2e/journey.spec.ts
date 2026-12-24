@@ -19,7 +19,7 @@ test('the opening can be skipped, and the car opens step by step and closes agai
   await expect(page.getByRole('heading', { name: 'Front turbocharger' })).toBeVisible();
   await page.getByRole('link', { name: 'Engine', exact: true }).first().click();
   await page.getByRole('button', { name: 'Start the engine' }).click();
-  await page.waitForFunction(() => (window as unknown as { stage?: { read(): { crankSpeed: number } } }).stage?.read().crankSpeed! > 0);
+  await page.waitForFunction(() => ((window as unknown as { stage?: { read(): { crankSpeed: number } } }).stage?.read().crankSpeed ?? 0) > 0);
   await page.getByRole('link', { name: 'Put it back together' }).click();
   await expect(page).toHaveURL(/\/m4$/);
   await expect.poll(() => offsets(page), { timeout: 20000 }).toBe(0);

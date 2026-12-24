@@ -82,8 +82,10 @@ export function createLayout(release: Release, slots: Slot[]): Layout {
       if (v.sys) {
         if (!focus) {
           if (alone) vanish();
-          else glass(SKIN.has(s.system) ? 0.4 : 0.1);
+          else glass(SKIN.has(s.system) ? 0.32 : 0.08);
         } else if (v.sys === 'aero' && s.system !== 'aero') t.dim = 0.5;
+        // polished metal is nearly black in a dark room, so the system on show gets some light of its own
+        else if (!alone && v.look === 'studio' && !v.part) t.glow = 0.55;
       } else if (v.look !== 'studio' && SKIN.has(s.system) && s.pkg === 'body' && s.part !== 'wheels') glass(0.62);
       if (focus && seeThrough && CARRIERS.has(s.part) && t.solid) glass(0.85);
       if (focus && v.look === 'xray' && v.sys && t.solid && s.part !== v.part) glass(0.75);
@@ -95,9 +97,14 @@ export function createLayout(release: Release, slots: Slot[]): Layout {
         else if (t.solid) t.dim = 0.6;
       }
       if (v.part && v.sys) {
-        if (s.part === v.part) { t.solid = 1; t.ghost = 0; t.dim = 0; t.glow = 1; } else if (t.solid) {
+        if (s.part === v.part) {
+          t.solid = 1; t.ghost = 0; t.dim = 0; t.glow = 1;
+          // among separated parts, the chosen one also comes towards the visitor
+          const d = p?.view?.dir;
+          if (d && !s.side && e > 0.25) { const f = (0.3 * Math.min(1, (e - 0.25) * 2.5)) / Math.hypot(...d); for (let k = 0; k < 3; k++) t.offset[k]! += d[k]! * f; }
+        } else if (t.solid) {
           if (!v.cut && v.explode < 0.25) glass(s.system === v.sys || s.pkg === 'engine' ? 0.42 : 0.25);
-          else t.dim = Math.max(t.dim, v.run ? 0.25 : 0.72);
+          else t.dim = Math.max(t.dim, v.run ? 0.25 : 0.86);
         }
       } else if (v.part) {
         if (s.part === v.part) { t.solid = 1; t.ghost = 0; t.dim = 0; t.glow = 1; } else if (v.look !== 'studio') t.dim = 0.6;

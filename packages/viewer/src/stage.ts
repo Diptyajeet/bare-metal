@@ -87,6 +87,8 @@ export class Stage {
   private ranges = new Map<string, [number, number]>();
   onWake = () => {};
   stats = { frames: 0 };
+  /** Set while frames are being timed, so that no other frame gets in between. */
+  measuring = false;
 
   constructor(private o: Options, view: View) {
     this.slots = buildSlots(o.release, o.manifest);
@@ -152,7 +154,9 @@ export class Stage {
     if (!placeChanged && v.explode === old.explode) return;
     const samePlace = !first && v.sys === old.sys && v.part === old.part && v.run === old.run;
     const speed = samePlace ? 6 : 3.0;
-    if (v.part) {
+    // a running engine is shown whole, from its open side, also when one part of it is chosen
+    const running = v.run && v.sys === 'engine';
+    if (v.part && !running) {
       const p = this.o.release.parts.find((x) => x.slug === v.part);
       if (!p) return;
       const dir = (p.view?.dir ?? SYSTEM_VIEW[p.system]?.dir ?? [-0.6, 0.4, -0.8]) as Vec3;
@@ -169,8 +173,8 @@ export class Stage {
     }
     const whole = v.sys !== 'engine' && v.explode < 0.02;
     const b = boundsOf(this.slots, this.targets, (s, t) => inFocus(v.sys, s) && t.solid + t.ghost > 0.02 && (v.sys !== 'engine' || s.system === 'engine' || v.explode < 0.02));
-    const running = v.run && v.sys === 'engine';
-    if (b) this.rig.frame(b, samePlace ? null : running ? ENGINE_RUN : SYSTEM_VIEW[v.sys]?.dir ?? null, running ? 0.95 : whole ? 1.12 : 1, speed);
+    const open = v.cut?.axis === 'z' && v.cut.flip ? [ENGINE_RUN[0], ENGINE_RUN[1], -ENGINE_RUN[2]] as Vec3 : ENGINE_RUN;
+    if (b) this.rig.frame(b, samePlace ? null : running ? open : SYSTEM_VIEW[v.sys]?.dir ?? null, running ? 0.95 : whole ? 1.12 : 1, speed);
   }
 
   /** The present camera, written the way a part stores it: a direction, and a distance as a multiple of the part's size. */
@@ -429,7 +433,7 @@ export class Stage {
     this.stats.frames++;
     const again = busy || this.dirty;
     this.dirty = false;
-    if (!again && !this.settled) { this.settled = true; this.o.callbacks.onSettled(); }
+    if (!again && !this.settled) { this.settled = true; this.o.callbacks.onSettled(); if (this.built.size === Object.keys(this.o.manifest.packages).length) void this.warm(); }
     return again;
   }
   private setCaps(on: boolean) {
@@ -437,6 +441,24 @@ export class Stage {
     this.capSide = on;
     this.set('cutOn', on ? 1 : 0);
     for (const k of ['tech', 'paint', 'carbon'] as const) { this.mats.solid[k].side = on ? THREE.DoubleSide : THREE.FrontSide; this.mats.solid[k].needsUpdate = true; }
+  }
+
+  private warmed = false;
+  /** Prepares the shaders for cutting while nobody is waiting, one at a time. Otherwise the first cut would stop the page for a quarter of a second. */
+  private async warm() {
+    if (this.warmed) return;
+    this.warmed = true;
+    const idle = () => new Promise<void>((r) => { if (typeof requestIdleCallback === 'function') requestIdleCallback(() => r(), { timeout: 2000 }); else setTimeout(r, 200); });
+    for (const k of ['tech', 'paint', 'carbon'] as const) {
+      await idle();
+      if (this.disposed || this.capSide) return;
+      this.mats.solid[k].side = THREE.DoubleSide; this.mats.solid[k].needsUpdate = true;
+      this.wake();
+      await new Promise((r) => setTimeout(r, 60));
+      if (this.disposed || this.capSide) return;
+      this.mats.solid[k].side = THREE.FrontSide; this.mats.solid[k].needsUpdate = true;
+    }
+    this.wake();
   }
 
   /** Draws object numbers into a tiny image under the finger. Finds small parts without testing a million triangles. */
@@ -526,6 +548,9 @@ export class Stage {
       }
       list.sort((a, b) => b.rank - a.rank);
     }
+    // with one part chosen, only its connections are named: its own name stands beside the picture already
+    const chosen = v.part ? this.o.release.parts.find((p) => p.slug === v.part) : undefined;
+    if (chosen) { const keep = new Set(chosen.links); for (let i = list.length; i--;) if (!keep.has(list[i]!.slug)) list.splice(i, 1); }
     const placed: { x: number; y: number; w: number }[] = [];
     const max = this.size.w < 700 ? 6 : 16;
     const ins = this.rig.insets;

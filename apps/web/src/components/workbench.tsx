@@ -142,7 +142,7 @@ export function Workbench({ release, children, account, member, preview, units: 
   useEffect(() => { const f = () => setSize({ w: innerWidth, h: innerHeight }); f(); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   const insets = useMemo<Insets>(() => narrow
     ? { left: 0, right: 0, top: 92, bottom: hasPanel ? Math.round(size.h * Math.min(0.6, sheet)) + 60 : 150 }
-    : { left: 200, right: hasPanel ? (size.w <= 1240 ? 370 : 420) : 0, top: 64, bottom: 84 + (view.run ? 62 : 0) + (view.cut ? 62 : 0) }, [narrow, hasPanel, size, sheet, view.run, view.cut]);
+    : { left: 200, right: hasPanel ? (size.w <= 1240 ? 370 : 420) : 0, top: 64, bottom: 88 + (view.run && view.cut && size.w < 1700 ? 108 : view.run || view.cut ? 54 : 0) }, [narrow, hasPanel, size, sheet, view.run, view.cut]);
 
   const setUnits = (u: Units) => { setUnitsState(u); remember('units', u); };
   const setQuality = (q: Quality) => { setQualityState(q); remember('quality', q); };
@@ -196,7 +196,7 @@ export function Workbench({ release, children, account, member, preview, units: 
           ? <Panel narrow={narrow} height={size.h} onSheet={setSheet} path={path}>{narrow && <Crumbs release={release} path={path} />}{children}</Panel>
           : <main id="text" className="intro" style={{ transition: 'opacity .4s', opacity: view.explode > 0 || view.look !== 'studio' || view.cut || view.bonnet || view.doors || view.boot || view.cam ? 0 : 1, visibility: view.explode > 0 ? 'hidden' : undefined }}>{children}</main>}
 
-        {!(at.sys && !at.part && view.look !== 'structure') && <Legend style={narrow ? { top: 96, left: 14 } : { top: 72, right: insets.right + 20 }} />}
+        {!(at.sys && !at.part && view.look !== 'structure') && <Legend style={narrow ? { top: 96, left: 14 } : { top: 72, left: 225 }} />}
         <Tools style={narrow ? { right: 0, bottom: hasPanel ? Math.round(size.h * Math.min(0.6, sheet)) : 0 } : { right: hasPanel ? insets.right : 0 }} narrow={narrow} />
         <footer className="notice" style={{ left: '1.25rem', bottom: '0.15rem', right: insets.right + 20 }}>{NOTICE} <Link href="/about">About</Link></footer>
 

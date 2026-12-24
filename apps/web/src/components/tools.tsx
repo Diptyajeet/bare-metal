@@ -94,10 +94,10 @@ export function Tools({ style, narrow }: { style: CSSProperties; narrow: boolean
   );
   const range = v.cut ? CUT_RANGE[v.cut.axis] : null;
   return (
-    <section className="tools" style={{ ...style, flexWrap: narrow ? 'nowrap' : 'wrap' }} aria-label={m.look}>
-      {!narrow && (v.run || v.cut) && <div className="basis-full" />}
+    <section className="tools" style={{ ...style, }} aria-label={m.look}>
+      {(v.run || v.cut) && <div className="tools-more">
       {v.run && (
-        <div className="rail" style={narrow ? undefined : { order: -1 }}>
+        <div className="rail">
           <label className="rule" htmlFor={`${id}r`}>{m.rpm}<input id={`${id}r`} type="range" className="!w-28" min={700} max={REDLINE} step={100} value={v.rpm} onChange={(e) => send({ type: 'SET', patch: { rpm: +e.target.value } })} /><output className="w-[4.6rem] text-warm">{v.rpm.toLocaleString('en-GB')} rpm</output></label>
           <label className="rule" htmlFor={`${id}t`}>{m.throttle}<input id={`${id}t`} type="range" className="!w-20" min={0} max={1} step={0.05} value={v.throttle} onChange={(e) => send({ type: 'SET', patch: { throttle: +e.target.value } })} /><output className="w-10 text-warm">{Math.round(v.throttle * 100)}%</output></label>
           <label className="rule" htmlFor={`${id}g`}>{m.gear}<select id={`${id}g`} className="field !min-h-9 !w-auto !py-0" value={v.gear} onChange={(e) => send({ type: 'SET', patch: { gear: +e.target.value } })}>{[0, 1, 2, 3, 4, 5, 6, 7, 8].map((g) => <option key={g} value={g}>{g || m.neutral}</option>)}</select></label>
@@ -106,13 +106,13 @@ export function Tools({ style, narrow }: { style: CSSProperties; narrow: boolean
         </div>
       )}
       {v.cut && range && (
-        <div className="rail" style={narrow ? undefined : { order: -1 }}>
+        <div className="rail">
           {(['z', 'x', 'y'] as const).map((a) => <button key={a} type="button" className="tool" aria-pressed={v.cut!.axis === a} onClick={() => setCut(place(a))}>{m.axis[a]}</button>)}
           <label className="rule" htmlFor={`${id}c`}><span className="sr-only">{m.cutPlace}</span><input id={`${id}c`} type="range" className="!w-32" min={v.sys === 'engine' && v.cut.axis === 'x' ? -0.4 : range[0]} max={v.sys === 'engine' && v.cut.axis === 'x' ? 0.6 : range[1]} step={0.005} value={v.cut.at} onChange={(e) => setCut({ at: +e.target.value })} /></label>
           <button type="button" className="tool" onClick={() => setCut({ flip: !v.cut!.flip })}>{m.flip}</button>
         </div>
       )}
-      {!narrow && (v.run || v.cut) && <div className="basis-full" style={{ order: -1 }} />}
+      </div>}
       <div className="rail">
         {LOOKS.map((l) => <button key={l} type="button" className="tool" aria-pressed={v.look === l} onClick={() => send({ type: 'LOOK', look: l })}>{m[l]}</button>)}
         <span className="sep" />

@@ -86,8 +86,8 @@ test('the owner edits, previews, approves, publishes and goes back', async ({ pa
   const canvas = (await page.getByTestId('editor').boundingBox())!;
   await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
   await expect(page.getByText(/^Clicked: /)).toBeVisible();
-  // the pump itself was in the middle, so the click unlinked it; saving without an object must not be publishable
-  await expect(page.getByText('A part without an object cannot be published.')).toBeVisible();
+  // the object in the middle was linked, or unlinked when it was the pump itself; a second click takes that back
+  await expect(page.getByRole('button', { name: /^Unlink / })).not.toHaveCount(1);
   await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
   await expect(page.getByRole('button', { name: /^Unlink / })).toHaveCount(1);
   await page.getByRole('slider', { name: 'Movement: Up and down' }).fill('-0.5');

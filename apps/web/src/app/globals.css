@@ -79,6 +79,9 @@
 
 .tools { position: absolute; z-index: 22; bottom: 0; left: 0; display: flex; align-items: flex-end; justify-content: center; gap: 0.75rem; padding: 0 1.25rem 1.9rem; pointer-events: none; }
 .tools > * { pointer-events: auto; }
+.tools-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.tools-more .rail { min-height: 46px; }
+@media (min-width: 821px) { .tools { flex-direction: column; align-items: center; gap: 0.5rem; } }
 .rail { display: flex; align-items: center; gap: 0.35rem; min-height: 52px; padding: 0 0.6rem; background: #18191bf2; border: 1px solid #393831; border-radius: 4px; }
 .rail .sep { width: 1px; height: 26px; background: #3f3d36; margin: 0 0.35rem; }
 .tool { display: inline-flex; align-items: center; min-height: 38px; padding: 0 0.7rem; border: 0; border-radius: 3px; background: transparent; color: var(--color-soft); font-size: 0.93rem; font-stretch: 87%; white-space: nowrap; }
@@ -104,7 +107,8 @@ input[type='range']::-moz-range-thumb { width: 11px; height: 26px; background: v
 .legend-mark { width: 34px; height: 14px; flex: none; }
 
 .legend { position: absolute; z-index: 12; pointer-events: none; font-size: 0.82rem; font-stretch: 88%; color: var(--color-soft); text-shadow: 0 0 5px #000; }
-.legend li { display: flex; align-items: center; gap: 0.6rem; min-height: 1.5rem; }
+.legend ul { columns: 2; column-gap: 1.6rem; }
+.legend li { break-inside: avoid; white-space: nowrap; display: flex; align-items: center; gap: 0.6rem; min-height: 1.5rem; }
 .notice { position: absolute; z-index: 21; font-size: 0.75rem; color: var(--color-faint); }
 
 @media (max-width: 1240px) and (min-width: 821px) { .panel { width: 370px; } .sys-list { width: 150px; } }
@@ -120,6 +124,7 @@ input[type='range']::-moz-range-thumb { width: 11px; height: 26px; background: v
   .panel .handle::before { content: ''; width: 44px; height: 4px; border-radius: 2px; background: #7d776a; }
   .panel-body { padding: 0.1rem 1.1rem calc(3rem + var(--sheet, 0px)); }
   .tools { padding: 0 0 0.6rem; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; right: 0 !important; }
+  .tools-more { flex-wrap: nowrap; order: 2; }
   .tools .rail { margin-inline: 0.9rem; flex: none; }
   .intro { left: 1.1rem; right: 1.1rem; top: 6.4rem; }
   .sys-home { bottom: auto; }

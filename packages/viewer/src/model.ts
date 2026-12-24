@@ -28,18 +28,21 @@ export async function loadPackage(url: string, pkg: string, slots: Slot[], signa
   loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.parseAsync(data, '');
   signal.throwIfAborted();
-  return merge(gltf.scene, new Map(slots.filter((s) => s.pkg === pkg).map((s) => [`${s.node}.${s.index}`, s])));
+  return merge(gltf.scene, new Map(slots.filter((s) => s.pkg === pkg).map((s) => [`${s.node}.${s.index}`, s])), signal);
 }
 
 /** Joins all objects of a package into one mesh per shader family. Each vertex remembers which object it belongs to. */
-function merge(scene: THREE.Object3D, byName: Map<string, Slot>): PackageModel {
+async function merge(scene: THREE.Object3D, byName: Map<string, Slot>, signal: AbortSignal): Promise<PackageModel> {
   scene.updateMatrixWorld(true);
   const buckets = new Map<ClassName, Bucket>();
   const v = new THREE.Vector3();
   const nm = new THREE.Matrix3();
-  scene.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh) return;
+  const meshes: THREE.Mesh[] = [];
+  scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+  let since = performance.now();
+  for (const mesh of meshes) {
+    // large packages take a while: let the page answer in between
+    if (performance.now() - since > 8) { await new Promise((r) => setTimeout(r)); signal.throwIfAborted(); since = performance.now(); }
     let named: THREE.Object3D | null = mesh;
     let slot: Slot | undefined;
     while (named && !slot) {
@@ -47,7 +50,7 @@ function merge(scene: THREE.Object3D, byName: Map<string, Slot>): PackageModel {
       slot = byName.get(/\.\d+$/.test(n) ? n : `${n}.0`);
       named = named.parent;
     }
-    if (!slot) return;
+    if (!slot) continue;
     const look = FAMILY[(mesh.material as THREE.Material).name] ?? FAMILY['tech']!;
     let b = buckets.get(look.cls);
     if (!b) buckets.set(look.cls, (b = { pos: [], nor: [], col: [], aux: [], id: [], idx: [], n: 0 }));
@@ -71,7 +74,7 @@ function merge(scene: THREE.Object3D, byName: Map<string, Slot>): PackageModel {
     if (mesh.matrixWorld.determinant() < 0) for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1]!, idx[i]!];
     b.pos.push(pos); b.nor.push(nor); b.col.push(col); b.aux.push(aux); b.idx.push(idx); b.id.push(new Float32Array(count).fill(slot.id));
     b.n += count;
-  });
+  }
   const join = <T extends Float32Array | Int16Array | Uint8Array | Uint32Array>(list: T[], make: (n: number) => T) => {
     const out = make(list.reduce((s, a) => s + a.length, 0));
     let o = 0;

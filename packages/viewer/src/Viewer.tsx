@@ -32,12 +32,17 @@ async function measure(stage: Stage, r: THREE.WebGPURenderer): Promise<{ tier: T
     if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   };
   const times: number[] = [];
+  stage.measuring = true;
   for (let i = 0; i < 9; i++) {
+    // three.js draws its passes once per screen refresh, so a second frame within the same one would measure nothing
+    await new Promise((r) => requestAnimationFrame(r));
     const t = performance.now();
     stage.frame(0.0001);
     await done();
     times.push(performance.now() - t);
   }
+  stage.measuring = false;
+  stage.wake();
   const ms = times.slice(3).sort((a, b) => a - b)[3]!;
   return { ms, tier: ms < 3 ? 'ultra' : ms < 6.5 ? 'high' : ms < 17 ? 'medium' : 'low' };
 }
@@ -90,7 +95,15 @@ function Scene(p: ViewerProps & { labels: RefObject<HTMLDivElement | null> }) {
   }, [gl, setDpr]);
 
   useLayoutEffect(() => { stage.current?.resize(size.width, size.height); }, [size.width, size.height]);
-  useEffect(() => { stage.current?.apply(p.view); }, [p.view]);
+  // a new way of drawing can need a new shader: let the pressed button appear first, then do the work
+  const last = useRef(p.view);
+  useEffect(() => {
+    const heavy = last.current.look !== p.view.look || !last.current.cut !== !p.view.cut || last.current.sys !== p.view.sys || last.current.run !== p.view.run;
+    if (!heavy) { last.current = p.view; stage.current?.apply(p.view); return; }
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const id = requestAnimationFrame(() => { later = setTimeout(() => { last.current = live.current.view; stage.current?.apply(live.current.view); }); });
+    return () => { cancelAnimationFrame(id); clearTimeout(later); };
+  }, [p.view]);
   useEffect(() => { stage.current?.setInsets(p.insets); }, [p.insets]);
   useEffect(() => { stage.current?.setNames(p.names); }, [p.names]);
   useEffect(() => { stage.current?.setReduced(p.reduced); }, [p.reduced]);
@@ -104,7 +117,7 @@ function Scene(p: ViewerProps & { labels: RefObject<HTMLDivElement | null> }) {
   const slow = useRef({ sum: 0, n: 0, scale: 1 });
   useFrame((_, dt) => {
     const s = stage.current;
-    if (!s || document.hidden) return;
+    if (!s || document.hidden || s.measuring) return;
     const again = s.frame(dt);
     const w = slow.current;
     if (again && dt < 0.2) {
