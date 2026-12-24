@@ -5,7 +5,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./state": "./src/state.ts"
+    "./state": "./src/state.ts",
+    "./constants": "./src/constants.ts",
+    "./flow-style": "./src/flow-style.ts",
+    "./sound": "./src/sound.ts",
+    "./layout": "./src/layout.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./manifest": "./src/generated/manifest.json",
-    "./flows": "./src/generated/flows.json"
+    "./flows": "./src/generated/flows.json",
+    "./search": "./src/search.ts",
+    "./facts-gaps": "./src/sources.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

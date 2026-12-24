@@ -1,0 +1,145 @@
+'use client';
+import { Canvas, invalidate, useFrame, useThree } from '@react-three/fiber';
+import type { Manifest } from '@bm/content';
+import type { Release } from '@bm/shared';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import * as THREE from 'three/webgpu';
+import type { Insets } from './rig.ts';
+import { Stage, TIERS, type Callbacks, type Tier } from './stage.ts';
+import type { View } from './state.ts';
+
+export type ViewerProps = Callbacks & {
+  release: Release;
+  manifest: Manifest;
+  base: string;
+  view: View;
+  tier: Tier | 'auto';
+  reduced: boolean;
+  insets: Insets;
+  names: boolean;
+  opening: boolean;
+  onReady(stage: Stage): void;
+  onTier(t: Tier, ms: number): void;
+};
+
+/** Times a few complete frames, waiting for the GPU each time, and picks the best level that leaves room to spare. */
+async function measure(stage: Stage, r: THREE.WebGPURenderer): Promise<{ tier: Tier; ms: number }> {
+  const device = (r.backend as unknown as { device?: { queue: { onSubmittedWorkDone(): Promise<void> } } }).device;
+  const gl = (r.backend as unknown as { gl?: WebGL2RenderingContext }).gl;
+  const done = async () => {
+    if (device) return device.queue.onSubmittedWorkDone();
+    // reading one pixel forces WebGL to finish
+    if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  };
+  const times: number[] = [];
+  for (let i = 0; i < 9; i++) {
+    const t = performance.now();
+    stage.frame(0.0001);
+    await done();
+    times.push(performance.now() - t);
+  }
+  const ms = times.slice(3).sort((a, b) => a - b)[3]!;
+  return { ms, tier: ms < 3 ? 'ultra' : ms < 6.5 ? 'high' : ms < 17 ? 'medium' : 'low' };
+}
+
+function Scene(p: ViewerProps & { labels: RefObject<HTMLDivElement | null> }) {
+  const { gl, size, setDpr } = useThree();
+  const stage = useRef<Stage | null>(null);
+  const live = useRef(p);
+  useLayoutEffect(() => { live.current = p; });
+
+  useLayoutEffect(() => {
+    const renderer = gl as unknown as THREE.WebGPURenderer;
+    const cb: Callbacks = {
+      onHover: (...a) => live.current.onHover(...a), onTap: (...a) => live.current.onTap(...a), onCamera: (...a) => live.current.onCamera(...a),
+      onError: (...a) => live.current.onError(...a), onSettled: () => live.current.onSettled(),
+      onProgress: (done, total, first) => {
+        live.current.onProgress(done, total, first);
+        if (first && done === 1 && live.current.tier === 'auto') void measure(s, renderer).then(({ tier, ms }) => {
+          if (stage.current !== s || live.current.tier !== 'auto') return;
+          s.setTier(tier);
+          setDpr(Math.min(window.devicePixelRatio, TIERS[tier].dpr));
+          live.current.onTier(tier, ms);
+        });
+      },
+    };
+    const { release, manifest, base, view, tier, reduced, labels, opening } = live.current;
+    const start: Tier = tier === 'auto' ? 'medium' : tier;
+    const s = new Stage({ release, manifest, base, renderer, canvas: renderer.domElement, labels: labels.current!, tier: start, reduced, callbacks: cb }, view);
+    stage.current = s;
+    s.onWake = () => invalidate();
+    setDpr(Math.min(window.devicePixelRatio, TIERS[start].dpr));
+    if (opening && !reduced) s.startOpening();
+    live.current.onReady(s);
+    const lost = () => live.current.onError('lost', 'The graphics driver was reset.');
+    renderer.onDeviceLost = lost;
+    renderer.domElement.addEventListener('webglcontextlost', lost);
+    const vis = () => { if (!document.hidden) s.wake(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      document.removeEventListener('visibilitychange', vis);
+      renderer.domElement.removeEventListener('webglcontextlost', lost);
+      s.dispose();
+      stage.current = null;
+    };
+  }, [gl, setDpr]);
+
+  useLayoutEffect(() => { stage.current?.resize(size.width, size.height); }, [size.width, size.height]);
+  useEffect(() => { stage.current?.apply(p.view); }, [p.view]);
+  useEffect(() => { stage.current?.setInsets(p.insets); }, [p.insets]);
+  useEffect(() => { stage.current?.setNames(p.names); }, [p.names]);
+  useEffect(() => { stage.current?.setReduced(p.reduced); }, [p.reduced]);
+  useEffect(() => {
+    if (p.tier === 'auto' || !stage.current || stage.current.tier === p.tier) return;
+    stage.current.setTier(p.tier);
+    setDpr(Math.min(window.devicePixelRatio, TIERS[p.tier].dpr));
+  }, [p.tier, setDpr]);
+
+  // Slow frames lower the sharpness first, which nobody notices during movement.
+  const slow = useRef({ sum: 0, n: 0, scale: 1 });
+  useFrame((_, dt) => {
+    const s = stage.current;
+    if (!s || document.hidden) return;
+    const again = s.frame(dt);
+    const w = slow.current;
+    if (again && dt < 0.2) {
+      w.sum += dt; w.n++;
+      if (w.n === 45) {
+        const avg = w.sum / w.n;
+        const max = Math.min(window.devicePixelRatio, TIERS[s.tier].dpr);
+        const next = avg > 1 / 42 ? Math.max(0.6, w.scale - 0.15) : avg < 1 / 57 ? Math.min(1, w.scale + 0.05) : w.scale;
+        if (next !== w.scale) { w.scale = next; setDpr(max * next); }
+        w.sum = 0; w.n = 0;
+      }
+    }
+    if (again) invalidate();
+  }, 1);
+  return null;
+}
+
+/** The whole 3D view. Give it a View and it goes there. */
+export function Viewer(p: ViewerProps) {
+  const labels = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <div className="viewer" aria-hidden="true">
+      <Canvas
+        frameloop="demand"
+        flat
+        gl={async (props) => {
+          const forceWebGL = new URLSearchParams(location.search).has('webgl');
+          const r = new THREE.WebGPURenderer({ canvas: props.canvas as HTMLCanvasElement, antialias: true, forceWebGL, powerPreference: 'high-performance' });
+          try { await r.init(); } catch (e) { setFailed(true); p.onError('lost', String(e)); throw e; }
+          r.toneMapping = THREE.AgXToneMapping;
+          r.toneMappingExposure = 1.15;
+          r.info.autoReset = false;
+          return r as never;
+        }}
+      >
+        <Scene {...p} labels={labels} />
+      </Canvas>
+      <div ref={labels} className="part-labels" />
+    </div>
+  );
+}
