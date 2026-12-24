@@ -19,5 +19,5 @@ Each entry: what was chosen, and why. Newest last.
 15. **Uploaded models are checked, not published automatically.** A bought model needs a map of names, which a person writes. `tools/assets/src/import.mjs` does the rest.
 16. **Page texts outside the car view are in the page files.** The words of the car view are in `src/i18n/en.ts`. Move the others there when a second language is really planned.
 17. **ESLint 9.** The Next.js rules did not support version 10 when this was set up.
-18. **Shaders for cutting are prepared while the page is idle.** The first cut took 288 ms without this and 16 to 32 ms with it.
+18. **All shaders are built before the 3D picture replaces the still one.** The first click on a new look had to wait for its shader, in some runs for 344 ms. Preparing them later, while the page was idle, did not work reliably. The price: the still picture stays about a second longer.
 19. **Heavy view changes wait until the pressed button has been drawn.** The button answers at once; the 3D change follows one frame later.

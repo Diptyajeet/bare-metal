@@ -60,9 +60,10 @@ On a desktop with a Ryzen 5 7600X and a Radeon RX 9070 XT, 2026-12-24, by `pnpm 
 
 | | Target | Result |
 |---|---|---|
-| First text or picture | under 2.5 s | 0.30 to 0.34 s |
-| Slowest answer to a click | under 200 ms | 80 ms |
-| 3D files before the first 3D picture | under 6 MB | 1.22 MB |
+| First text or picture | under 2.5 s | 0.28 to 0.30 s |
+| The 3D picture replaces the still one, at 10 Mbit/s | none set | 3.8 to 4.0 s |
+| Slowest answer to a click | under 200 ms | 56 ms |
+| 3D files before the first 3D picture | under 6 MB | 1.5 to 2.5 MB |
 | Draw calls in one frame | under 150 | 79 at most |
 | Memory after 48 view changes | no growth in 3D objects | none |
 | 60 pictures a second on an ordinary laptop | at least 45 | **not measured yet** |
@@ -80,7 +81,7 @@ On a desktop with a Ryzen 5 7600X and a Radeon RX 9070 XT, 2026-12-24, by `pnpm 
 - **The shapes are illustrative.** The body is an original design, and inner parts are simplified. Do not use them for repairs or measurements.
 - **Speed on laptops and phones is unknown.** Only the desktop above was available.
 - **Only Chromium was tested**, without a window. Safari, Firefox, real phones and screen readers were not.
-- **A click in the first moments of loading can be slow.** In one check, a click just after the first 3D picture took 320 ms.
+- **The still picture stays for a moment before the 3D one appears**, because all shaders are built first. Clicks during that moment were not measured.
 - **The checks on GitHub have never run**, and so the tests against a real Postgres server have not either. The local database handles one connection at a time.
 - Connecting rod length, valve timing and valve lift are not published. The engine uses stand-ins.
 - All facts come from three publications by BMW. Independent sources are missing.

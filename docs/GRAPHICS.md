@@ -36,6 +36,10 @@ The scene is drawn again into a tiny image around the pointer, with object numbe
 
 "Automatic" starts at Medium, times nine complete frames with nothing else in between, and chooses. three.js draws its passes once per screen refresh, so the timer waits for a new refresh each time. If frames get slow later, the sharpness goes down first.
 
+## No waiting for shaders
+
+A browser builds a shader when it is used for the first time, and that can stop the page for a moment. One triangle per material is therefore drawn while the still picture is showing (`buildPrimer` in `model.ts`). Cutting has materials of its own, because changing one builds it again.
+
 ## Staying quiet
 
 Nothing is drawn while nothing moves. A hidden tab draws nothing. When the graphics driver resets, the page says so and offers to start again.
