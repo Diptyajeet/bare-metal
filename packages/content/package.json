@@ -1,0 +1,18 @@
+{
+  "name": "@bm/content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./manifest": "./src/generated/manifest.json",
+    "./flows": "./src/generated/flows.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@bm/shared": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@bm/engine-sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./geometry.json": "./src/geometry.json" },
+  "scripts": { "typecheck": "tsc -p ." }
+}
