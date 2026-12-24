@@ -29,9 +29,9 @@ Also try these by hand. A script cannot judge them:
 - A screen reader, such as NVDA or VoiceOver, on one part page
 - The sound
 
-## 3. Put it on GitHub
+## 3. GitHub
 
-Create an empty repository, then add it as `origin` and push. The checks in `.github/workflows/ci.yml` start by themselves. **They have never run**, so the first run may need a fix. It also runs the database tests against a real Postgres server for the first time.
+Done: https://github.com/Diptyajeet/bare-metal. The checks run on every push. On the repository page, the gear next to "About" lets you add a description and topics.
 
 ## 4. Buy a licensed M4 model (optional)
 

@@ -57,10 +57,10 @@
 
 **21. How is an upload trusted?** It is not. The address is signed and short-lived, the size is counted while reading, and the type comes from the bytes. `api/uploads`, `glb.ts`
 
-**22. How does the rate limit survive 30 requests at once?** Reading and adding are one database statement. A test sends 30 together and exactly 10 pass. `limit.ts`
+**22. How does the rate limit survive 30 requests at once?** Reading and adding are one database statement. A test sends 30 together and exactly 10 pass. On a real Postgres server this test found a crash that the local database could not show: two unique columns had the same value, and "on conflict" covers only one. `limit.ts`
 
 **23. How does search join two rankings with different scores?** It ignores the scores and adds `1 / (60 + position)` from each list. `fuse` in `search.ts`
 
 **24. How does someone use this without 3D?** Every part, tour and fact is a normal page. The parts list and search reach all of them. Pictures replace the 3D view in "Still pictures". `app/m4`, `e2e/a11y.spec.ts`
 
-**25. What would you do next?** Measure on a normal laptop, run the checks on GitHub, find more sources, and remove the two places that still name one car. `OWNER_TODO.md`, `ARCHITECTURE.md`
+**25. What would you do next?** Measure on a normal laptop, find more sources, and remove the two places that still name one car. `OWNER_TODO.md`, `ARCHITECTURE.md`

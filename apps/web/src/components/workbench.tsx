@@ -93,12 +93,24 @@ export function Workbench({ release, children, account, member, preview, units: 
     send({ type: 'OPEN', sys: keep ? 'engine' : p.sys, part: p.part });
   }, [path, send, view.sys, view.paint, view.wheels, byslug]);
 
+  // Writing the address while another page is on its way would make Next.js drop that page.
+  const leaving = useRef(0);
+  useEffect(() => { leaving.current = 0; }, [path]);
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      const a = (e.target as Element).closest('a');
+      if (a && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && !a.target && a.origin === location.origin && a.pathname !== location.pathname) leaving.current = Date.now();
+    };
+    document.addEventListener('click', click, true);
+    return () => document.removeEventListener('click', click, true);
+  }, []);
+
   // The address always describes what is on screen.
   useEffect(() => {
     if (!boot) return;
     const t = setTimeout(() => {
       const p = place(location.pathname);
-      if (location.pathname !== path) return;
+      if (location.pathname !== path || Date.now() - leaving.current < 15000) return;
       const q = [view.sys !== p.sys && view.sys ? `sys=${view.sys}` : '', toQuery(view, false), new URLSearchParams(location.search).has('step') ? `step=${new URLSearchParams(location.search).get('step')}` : ''].filter(Boolean).join('&');
       const next = q ? `?${q}` : '';
       if (next !== location.search) history.replaceState(null, '', location.pathname + next);
@@ -122,6 +134,7 @@ export function Workbench({ release, children, account, member, preview, units: 
     const p = byslug.get(slug);
     if (!p) return;
     setChoice(null);
+    leaving.current = Date.now();
     // touching the front of the assembled car opens it
     if (front && closed) { router.push('/m4/engine'); return; }
     router.push(`/m4/${p.system}/${p.slug}`);

@@ -15,14 +15,13 @@ Milestones 1 to 4 of the brief are built: engine, all ten systems with every vie
 | `pnpm typecheck`, `pnpm lint`, `pnpm content:check` | clean |
 | `pnpm bench` | all targets met here; the laptop target is open |
 | `pnpm audit --prod` | no known problems |
-| GitHub Actions | never run, there is no remote yet |
+| GitHub Actions | passing: code, database tests on a real Postgres server, and browser tests on three machines |
 
 ## Next, in order
 
 1. Run `pnpm bench` on the laptop (OWNER_TODO.md, 2) and adjust `TIERS` if needed.
-2. Push, and repair the first run of the checks if needed.
-3. Find more sources, and confirm more materials.
-4. Milestone 5: turn the fixed name `m4` into a parameter (ARCHITECTURE.md, "Adding a car").
+2. Find more sources, and confirm more materials.
+3. Milestone 5: turn the fixed name `m4` into a parameter (ARCHITECTURE.md, "Adding a car").
 
 ## Good to know
 

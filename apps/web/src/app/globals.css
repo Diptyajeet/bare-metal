@@ -109,7 +109,7 @@ input[type='range']::-moz-range-thumb { width: 11px; height: 26px; background: v
 .legend { position: absolute; z-index: 12; pointer-events: none; font-size: 0.82rem; font-stretch: 88%; color: var(--color-soft); text-shadow: 0 0 5px #000; }
 .legend ul { columns: 2; column-gap: 1.6rem; }
 .legend li { break-inside: avoid; white-space: nowrap; display: flex; align-items: center; gap: 0.6rem; min-height: 1.5rem; }
-.notice { position: absolute; z-index: 21; font-size: 0.75rem; color: var(--color-faint); }
+.notice { font-stretch: 85%; position: absolute; z-index: 21; font-size: 0.75rem; color: var(--color-faint); }
 
 @media (max-width: 1240px) and (min-width: 821px) { .panel { width: 370px; } .sys-list { width: 150px; } }
 @media (max-width: 820px), (max-height: 520px) and (max-width: 960px) {

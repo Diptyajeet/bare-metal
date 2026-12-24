@@ -142,7 +142,7 @@ The browser tests need a build and Chromium first; [CONTRIBUTING.md](CONTRIBUTIN
 - **Speed on laptops and phones is unknown.** Only the desktop above was available.
 - **Only Chromium was tested**, without a window. Safari, Firefox, real phones and screen readers were not.
 - **The still picture stays for a moment before the 3D one appears**, because all shaders are built first. Clicks during that moment were not measured.
-- **The checks on GitHub have never run**, and so the tests against a real Postgres server have not either. The local database handles one connection at a time.
+- **Picture comparisons run on Windows only.** The checks on GitHub have no graphics card, so they draw slowly and skip these 7 tests.
 - Connecting rod length, valve timing and valve lift are not published. The engine uses stand-ins.
 - All facts come from three publications by BMW. Independent sources are missing.
 - Only this one car exists. Quizzes, comparing cars, shared tours and an assistant are not built.

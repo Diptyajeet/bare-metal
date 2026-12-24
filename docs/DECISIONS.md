@@ -21,3 +21,6 @@ Each entry: what was chosen, and why. Newest last.
 17. **ESLint 9.** The Next.js rules did not support version 10 when this was set up.
 18. **All shaders are built before the 3D picture replaces the still one.** The first click on a new look had to wait for its shader, in some runs for 344 ms. Preparing them later, while the page was idle, did not work reliably. The price: the still picture stays about a second longer.
 19. **Heavy view changes wait until the pressed button has been drawn.** The button answers at once; the 3D change follows one frame later.
+20. **The build never opens the database.** Several build workers opened the empty local one at the same time, and a fresh clone could not be built.
+21. **On GitHub, browser tests run one at a time on three machines.** Without a graphics card the 3D view reaches about 3 pictures a second, and two tests at once starve each other.
+22. **The address is not written while another page is loading.** Next.js drops a page change when the address is replaced in the meantime. On a computer without a graphics card, "Put it back together" got stuck in 3 of 9 tries before this, and in none of 6 after.
