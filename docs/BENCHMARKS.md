@@ -5,7 +5,7 @@ Written by `pnpm bench` (tools/bench.mjs). Do not edit by hand.
 - Date: 2026-12-24
 - Computer: AMD Ryzen 5 7600X 6-Core Processor, 32 GB memory, AMD Radeon RX 9070 XT
 - System: Windows_NT 10.0.26200, Node v24.18.0, Chromium 161.0.8219.4 without a window, production build
-- Code: f5f0401 plus any uncommitted changes
+- Code: e05cee0 plus any uncommitted changes
 
 **This is a fast desktop computer. The numbers do not say how the site runs on a laptop or a phone.** Run the same command there; docs/OWNER_TODO.md has the steps.
 
