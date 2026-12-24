@@ -30,6 +30,7 @@ jobs:
         env: { TEST_DATABASE_URL: 'postgres://postgres:test@localhost:5432/postgres' }
   browser:
     runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3] } }
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
@@ -39,7 +40,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @bm/web build
       - run: pnpm --filter @bm/web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
-      - uses: actions/upload-artifact@v5
+      - run: pnpm test:e2e --shard=${{ matrix.part }}/3
+      - uses: actions/upload-artifact@v6
         if: failure()
-        with: { name: report, path: apps/web/playwright-report, retention-days: 7 }
+        with: { name: 'report-${{ matrix.part }}', path: apps/web/playwright-report, retention-days: 7 }

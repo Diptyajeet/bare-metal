@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import path from 'node:path';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
@@ -24,7 +25,10 @@ export async function openDatabase(url = process.env['DATABASE_URL'], dir = path
 
 const keep = globalThis as unknown as { bmDb?: Promise<Db> };
 /** One connection for the whole process, also when the development server reloads code. */
-export function getDb(): Promise<Db> {
+export async function getDb(): Promise<Db> {
+  // A page that needs the database is made when someone asks for it, never during the build. Several build workers
+  // would otherwise open the same local database at once.
+  if (process.env['NEXT_PHASE'] === 'phase-production-build') await connection();
   keep.bmDb ??= (async () => {
     const db = await openDatabase();
     const { seedIfEmpty } = await import('../content');

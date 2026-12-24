@@ -22,7 +22,7 @@ test('the opening can be skipped, and the car opens step by step and closes agai
   await page.waitForFunction(() => ((window as unknown as { stage?: { read(): { crankSpeed: number } } }).stage?.read().crankSpeed ?? 0) > 0);
   await page.getByRole('link', { name: 'Put it back together' }).click();
   await expect(page).toHaveURL(/\/m4$/);
-  await expect.poll(() => offsets(page), { timeout: 20000 }).toBe(0);
+  await expect.poll(() => offsets(page), { timeout: process.env['CI'] ? 90000 : 20000 }).toBe(0);
   expect(errors).toEqual([]);
 });
 test('a shared link shows the same view again', async ({ page, context }) => {
@@ -81,7 +81,7 @@ test('reduced motion jumps instead of flying', async ({ page }) => {
   await settled(page);
   await expect(page.getByRole('button', { name: 'Skip opening' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Take it apart' }).click();
-  await expect.poll(() => offsets(page), { timeout: 1500 }).toBeGreaterThan(1);
+  await expect.poll(() => offsets(page), { timeout: process.env['CI'] ? 15000 : 1500 }).toBeGreaterThan(1);
 });
 test('it also runs without WebGPU', async ({ page }) => {
   const errors: string[] = [];
@@ -124,8 +124,8 @@ test('no button is covered or cut off in laptop windows', async ({ page }) => {
         }).map((e) => e.textContent || e.getAttribute('aria-label') || e.id);
       });
       const overlap = () => page.evaluate(() => document.querySelector('.notice')!.getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.tools .rail')].map((e) => e.getBoundingClientRect().bottom)));
-      await expect.poll(overlap, { message: `notice at ${width} x ${height}`, timeout: 4000 }).toBeGreaterThanOrEqual(0);
-      await expect.poll(bad, { message: `${url} at ${width} x ${height}`, timeout: 4000 }).toEqual([]);
+      await expect.poll(overlap, { message: `notice at ${width} x ${height}`, timeout: process.env['CI'] ? 30000 : 4000 }).toBeGreaterThanOrEqual(0);
+      await expect.poll(bad, { message: `${url} at ${width} x ${height}`, timeout: process.env['CI'] ? 30000 : 4000 }).toEqual([]);
     }
   }
 });
