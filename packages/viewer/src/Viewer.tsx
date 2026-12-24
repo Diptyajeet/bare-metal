@@ -42,6 +42,13 @@ async function measure(stage: Stage, r: THREE.WebGPURenderer): Promise<{ tier: T
   return { ms, tier: ms < 3 ? 'ultra' : ms < 6.5 ? 'high' : ms < 17 ? 'medium' : 'low' };
 }
 
+/** Tells when the graphics driver was reset, with either way of drawing. */
+function watchLoss(r: THREE.WebGPURenderer, lost: () => void) {
+  r.onDeviceLost = lost;
+  r.domElement.addEventListener('webglcontextlost', lost);
+  return () => { r.domElement.removeEventListener('webglcontextlost', lost); };
+}
+
 function Scene(p: ViewerProps & { labels: RefObject<HTMLDivElement | null> }) {
   const { gl, size, setDpr } = useThree();
   const stage = useRef<Stage | null>(null);
@@ -71,14 +78,12 @@ function Scene(p: ViewerProps & { labels: RefObject<HTMLDivElement | null> }) {
     setDpr(Math.min(window.devicePixelRatio, TIERS[start].dpr));
     if (opening && !reduced) s.startOpening();
     live.current.onReady(s);
-    const lost = () => live.current.onError('lost', 'The graphics driver was reset.');
-    renderer.onDeviceLost = lost;
-    renderer.domElement.addEventListener('webglcontextlost', lost);
+    const unwatch = watchLoss(renderer, () => live.current.onError('lost', 'The graphics driver was reset.'));
     const vis = () => { if (!document.hidden) s.wake(); };
     document.addEventListener('visibilitychange', vis);
     return () => {
       document.removeEventListener('visibilitychange', vis);
-      renderer.domElement.removeEventListener('webglcontextlost', lost);
+      unwatch();
       s.dispose();
       stage.current = null;
     };

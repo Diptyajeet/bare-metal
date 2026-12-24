@@ -4,9 +4,9 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(new URL('../apps/web/package.json', import.meta.url))('@playwright/test');
 
-export const GPU_ARGS = ['--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])];
+import { GPU_ARGS } from './gpu.mjs';
 const [out = 'shots', ...jobs] = process.argv.slice(2);
-const base = process.env.BASE ?? 'http://localhost:3000';
+const base = process.env.BASE ?? 'http://localhost:3210';
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: GPU_ARGS });
 const run = async (job) => {

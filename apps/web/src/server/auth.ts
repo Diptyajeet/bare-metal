@@ -14,7 +14,7 @@ import * as t from './db/schema';
 import { mailer } from './mail';
 import { secret } from './tokens';
 
-export const ORIGIN = process.env['BETTER_AUTH_URL'] ?? `http://localhost:${process.env['PORT'] ?? 3000}`;
+export const ORIGIN = process.env['BETTER_AUTH_URL'] ?? `http://localhost:${process.env['PORT'] ?? 3210}`;
 
 const build = (db: Db) => betterAuth({
   appName: BRAND, baseURL: ORIGIN, secret: secret(), telemetry: { enabled: false },

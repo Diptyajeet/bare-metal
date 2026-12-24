@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local use. Never commit the copy.
+EDGE_SECRET=local-only-secret-local-only-secret

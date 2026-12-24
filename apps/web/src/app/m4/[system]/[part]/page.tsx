@@ -7,6 +7,7 @@ import { Facts } from '@/components/facts';
 import { PanelText } from '@/components/panel-text';
 import { Levels, PartLink, PlayButton } from '@/components/part-client';
 import { PartActions } from '@/components/part-actions';
+import { manifest } from '@/server/content';
 import { getRelease } from '@/server/release';
 
 type Props = { params: Promise<{ system: string; part: string }> };
@@ -41,7 +42,7 @@ export default async function PartPage({ params }: Props) {
         {p.why && <section aria-labelledby="why"><h2 id="why" className="mb-2">Why it is built this way</h2><p>{p.why.text}</p></section>}
         {links.length > 0 && <section aria-labelledby="links"><h2 id="links" className="mb-2">Connected parts</h2><ul className="flex flex-wrap gap-x-5 gap-y-1">{links.map((l) => <li key={l.slug}><PartLink slug={l.slug} system={l.system} className="inline-block py-1">{l.name}</PartLink></li>)}</ul></section>}
         <div className="mt-8 space-y-8"><Facts release={r} part={p.slug} extra={[p.why?.source, ...(p.materials ?? []).map((x) => x.source)].filter((x) => !!x) as string[]} /></div>
-        <section><p className="border-t border-line pt-3 text-sm text-faint">Shape in 3D: {GEOMETRY_LABEL[p.geometry]}</p><PartActions part={p.slug} name={p.name} /></section>
+        <section><p className="border-t border-line pt-3 text-sm text-faint">Shape in 3D: {GEOMETRY_LABEL[p.nodes.some((n) => manifest.nodes[n]?.licensed) ? 'licensed' : p.geometry]}</p><PartActions part={p.slug} path={`/m4/${p.system}/${p.slug}`} /></section>
       </article>
     </PanelText>
   );

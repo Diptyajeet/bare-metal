@@ -12,5 +12,6 @@ test-results/
 playwright-report/
 coverage/
 /models-private/
+/apps/web/public/packages-private/
 *.log
 .claude/settings.local.json

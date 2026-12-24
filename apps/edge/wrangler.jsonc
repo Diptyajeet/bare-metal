@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bare-metal-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  // The web address that may load models and send uploads. Change it for production.
+  "vars": { "WEB_ORIGIN": "http://localhost:3210" },
+  "r2_buckets": [
+    { "binding": "MODELS", "bucket_name": "bare-metal-models" },
+    { "binding": "PRIVATE", "bucket_name": "bare-metal-private" }
+  ],
+  "queues": {
+    "producers": [{ "binding": "EVENTS", "queue": "bare-metal-events" }],
+    "consumers": [{ "queue": "bare-metal-events", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 5, "dead_letter_queue": "bare-metal-failed" }]
+  }
+  // EDGE_SECRET is set with "wrangler secret put EDGE_SECRET". For local use it comes from .dev.vars or the test.
+}

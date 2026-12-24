@@ -7,6 +7,7 @@ import { EngineSound } from '@bm/viewer/sound';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { fill, m } from '@/i18n';
+import { SaveView } from './member-client';
 import { useWorkbench, type Quality } from './workbench';
 
 function Pop({ label, children, align = 'left', down = false }: { label: string; children: ReactNode; align?: 'left' | 'right'; down?: boolean }) {
@@ -57,7 +58,7 @@ export function Legend({ style }: { style: CSSProperties }) {
 }
 
 export function Settings() {
-  const { send, stage, quality, setQuality, units, setUnits, measured } = useWorkbench();
+  const { send, stage, quality, setQuality, units, setUnits, measured, member } = useWorkbench();
   const [copied, setCopied] = useState(false);
   return (
     <Pop label={m.settings} align="right" down>
@@ -68,6 +69,7 @@ export function Settings() {
       <Row label={m.quality}><select aria-label={m.quality} className="field !min-h-9 !w-auto !py-0" value={quality} onChange={(e) => setQuality(e.target.value as Quality)}>{(['auto', 'ultra', 'high', 'medium', 'low', 'still'] as const).map((q) => <option key={q} value={q}>{m[q]}</option>)}</select></Row>
       {quality === 'auto' && measured && <p className="text-right text-xs text-faint">Measured on this device: {measured}</p>}
       <button type="button" className="btn mt-3 w-full" onClick={() => { void navigator.clipboard.writeText(location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }); }}>{copied ? m.copied : m.share}</button>
+      {member && <SaveView />}
     </Pop>
   );
 }
@@ -88,11 +90,11 @@ export function Tools({ style, narrow }: { style: CSSProperties; narrow: boolean
   const place = (axis: Cut['axis']) => { const at = axis === 'y' ? 0.55 : axis === 'x' ? (v.sys === 'engine' ? 0.127 : 1.4) : 0; return { axis, at, flip: facing(axis, at) }; };
   const setCut = (c: Partial<Cut> | null) => send({ type: 'CUT', cut: c && { axis: 'z', at: 0, flip: false, ...v.cut, ...c } });
   if (quality === 'still') return (
-    <div className="tools" style={style}><div className="rail px-4"><span className="text-sm text-soft">{m.stillNote}</span><button type="button" className="tool tool-go" onClick={() => setQuality('auto')}>{m.turnOn}</button></div></div>
+    <section className="tools" style={style} aria-label={m.look}><div className="rail px-4"><span className="text-sm text-soft">{m.stillNote}</span><button type="button" className="tool tool-go" onClick={() => setQuality('auto')}>{m.turnOn}</button></div></section>
   );
   const range = v.cut ? CUT_RANGE[v.cut.axis] : null;
   return (
-    <div className="tools" style={{ ...style, flexWrap: narrow ? 'nowrap' : 'wrap' }} role="group" aria-label={m.look}>
+    <section className="tools" style={{ ...style, flexWrap: narrow ? 'nowrap' : 'wrap' }} aria-label={m.look}>
       {!narrow && (v.run || v.cut) && <div className="basis-full" />}
       {v.run && (
         <div className="rail" style={narrow ? undefined : { order: -1 }}>
@@ -136,6 +138,6 @@ export function Tools({ style, narrow }: { style: CSSProperties; narrow: boolean
         )}
       {!whole && <><span className="sep" /><Link href="/m4" className="tool tool-go" onClick={() => send({ type: 'WHOLE' })}>{m.together}</Link></>}
       </div>
-    </div>
+    </section>
   );
 }

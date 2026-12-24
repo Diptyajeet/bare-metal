@@ -31,7 +31,7 @@ const SYSTEM_VIEW: Record<string, { dir: Vec3; zoom?: number }> = {
 const HOME: Cam = { target: [1.12, 0.66, 0], theta: -2.22, phi: 1.497, radius: 9.6 };
 const ENGINE_RUN: Vec3 = [-0.42, 0.3, 0.9];
 
-export type HitList = { parts: string[]; /** The thing touched lies at the front of the car. */ front: boolean; /** False when the finger only came near something. */ exact: boolean; x: number; y: number; touch: boolean };
+export type HitList = { parts: string[]; /** The thing touched lies at the front of the car. */ front: boolean; /** False when the finger only came near something. */ exact: boolean; /** The object in the model file. */ node: string | null; x: number; y: number; touch: boolean };
 export type Callbacks = {
   onHover(part: string | null, x: number, y: number, front: boolean): void;
   onTap(hit: HitList): void;
@@ -118,6 +118,19 @@ export class Stage {
     this.apply(view, true);
   }
 
+  /** Shows edited content at once, without loading anything again. Used by the content studio. */
+  setRelease(r: Release) {
+    this.o.release = r;
+    const next = buildSlots(r, this.o.manifest);
+    this.slots.forEach((s, i) => { s.part = next[i]!.part; s.system = next[i]!.system; });
+    this.layout = createLayout(r, this.slots);
+    this.targets = this.layout(this.view);
+    this.partNames = new Map(r.parts.map((p) => [p.slug, p.name]));
+    this.labelEls.forEach((e) => e.remove());
+    this.labelEls.clear();
+    this.wake();
+  }
+
   wake() { this.dirty = true; this.settled = false; this.onWake(); }
 
   /** Moves everything towards a new view. Safe to call at any time, also halfway through a movement. */
@@ -158,6 +171,19 @@ export class Stage {
     const b = boundsOf(this.slots, this.targets, (s, t) => inFocus(v.sys, s) && t.solid + t.ghost > 0.02 && (v.sys !== 'engine' || s.system === 'engine' || v.explode < 0.02));
     const running = v.run && v.sys === 'engine';
     if (b) this.rig.frame(b, samePlace ? null : running ? ENGINE_RUN : SYSTEM_VIEW[v.sys]?.dir ?? null, running ? 0.95 : whole ? 1.12 : 1, speed);
+  }
+
+  /** The present camera, written the way a part stores it: a direction, and a distance as a multiple of the part's size. */
+  cameraFor(part: string): { dir: Vec3; zoom: number } | null {
+    const g = structuredClone(this.rig.goal);
+    const dir: Vec3 = [Math.sin(g.phi) * Math.sin(g.theta), Math.cos(g.phi), Math.sin(g.phi) * Math.cos(g.theta)];
+    const b = boundsOf(this.slots, this.targets, (s) => s.part === part && (s.side === 0 || s.side === Math.sign(dir[2])));
+    if (!b) return null;
+    this.rig.frame(b, null, 1);
+    const one = this.rig.goal.radius;
+    this.rig.goal = g;
+    const round = (v: number, d: number) => Math.round(v * d) / d + 0;
+    return { dir: dir.map((x) => round(x, 1000)) as Vec3, zoom: round(Math.min(12, Math.max(0.3, g.radius / one)), 100) };
   }
 
   private async ensure(pkgs: string[]) {
@@ -414,7 +440,7 @@ export class Stage {
   }
 
   /** Draws object numbers into a tiny image under the finger. Finds small parts without testing a million triangles. */
-  private async pickAt(x: number, y: number, r: number): Promise<{ parts: string[]; exact: boolean; front: boolean }> {
+  private async pickAt(x: number, y: number, r: number): Promise<{ parts: string[]; exact: boolean; front: boolean; node: string | null }> {
     const k = r * 2 + 1;
     const cam = this.rig.camera.clone();
     const v = this.rig.camera.view!;
@@ -437,19 +463,21 @@ export class Stage {
       const row = Math.round(px.length / k);
       const near = new Map<string, number>();
       let front = false;
+      let node: string | null = null;
       let closest = 1e9;
       for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) {
         const at = j * row + i * 4;
         const id = px[at]! + px[at + 1]! * 256 - 1;
-        const part = id >= 0 ? this.slots[id]?.part : undefined;
-        if (!part) continue;
+        const slot = id >= 0 ? this.slots[id] : undefined;
+        if (!slot) continue;
+        const part = slot.part;
         const d = Math.hypot(i - r, j - r);
         if (d < (near.get(part) ?? 1e9)) near.set(part, d);
-        if (d < closest) { closest = d; const s = this.slots[id]!; front = s.max[0] < 0.75 && s.part !== 'wheels'; }
+        if (d < closest) { closest = d; node = slot.node; front = slot.max[0] < 0.75 && part !== 'wheels'; }
       }
-      if (near.size) { const l = [...near].sort((a, b) => a[1] - b[1]); return { parts: l.map(([p]) => p), exact: l[0]![1] < 3, front }; }
+      if (near.size) { const l = [...near].filter(([p]) => p).sort((a, b) => a[1] - b[1]); return { parts: l.map(([p]) => p), exact: (l[0]?.[1] ?? 0) < 3, front, node }; }
     }
-    return { parts: [], exact: false, front: false };
+    return { parts: [], exact: false, front: false, node: null };
   }
   private async pollHover() {
     if (this.picking || !this.hoverAt || this.rig.held || this.opening) return;
@@ -489,6 +517,7 @@ export class Stage {
         b.n++;
         best.set(s.part, b);
       });
+      for (const p of this.o.release.parts) { const b = p.label && best.get(p.slug); if (b) { b.n = 1; [b.x, b.y, b.z] = p.label!; } }
       const p = new THREE.Vector3();
       for (const [slug, b] of best) {
         p.set(b.x / b.n, b.y / b.n, b.z / b.n).project(this.rig.camera);

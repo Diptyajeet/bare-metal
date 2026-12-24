@@ -57,6 +57,8 @@ export const partSchema = z.object({
   synonyms: z.array(z.string()),
   /** Direction and distance in metres along which the part leaves its parent. */
   explode: vec3,
+  /** Where the name is written, when the middle of the part is a bad place. Metres, assembled car. */
+  label: vec3.optional(),
   /** Camera direction from the part, and distance as a multiple of its size. */
   view: z.object({ dir: vec3, zoom: z.number().positive() }).optional(),
   geometry: z.enum(['illustrative', 'published', 'licensed']),

@@ -41,7 +41,7 @@ export async function savePartText(raw: z.input<typeof partText>) {
     });
   });
 }
-const placement = z.object({ slug, nodes: z.array(P.nodes.element).max(80), explode: vec3, view: z.object({ dir: vec3, zoom: z.number().min(0.3).max(12) }).nullable() });
+const placement = z.object({ slug, nodes: z.array(P.nodes.element).max(80), explode: vec3, view: z.object({ dir: vec3, zoom: z.number().min(0.3).max(12) }).nullable(), label: vec3.nullable() });
 export async function savePlacement(raw: z.input<typeof placement>) {
   return run({ role: 'editor', name: 'studio.place', input: placement }, raw, async ({ db, me, input }) => {
     const unknown = input.nodes.filter((n) => !manifest.nodes[n]);
@@ -53,7 +53,7 @@ export async function savePlacement(raw: z.input<typeof placement>) {
       if (input.nodes.length) await tx.delete(t.nodeBinding).where(inArray(t.nodeBinding.node, input.nodes));
       await tx.delete(t.nodeBinding).where(eq(t.nodeBinding.part, input.slug));
       if (input.nodes.length) await tx.insert(t.nodeBinding).values(input.nodes.map((node, position) => ({ node, part: input.slug, position })));
-      await tx.update(t.partPlacement).set({ explode: input.explode }).where(and(eq(t.partPlacement.car, 'm4'), eq(t.partPlacement.part, input.slug)));
+      await tx.update(t.partPlacement).set({ explode: input.explode, label: input.label }).where(and(eq(t.partPlacement.car, 'm4'), eq(t.partPlacement.part, input.slug)));
       if (input.view) await tx.insert(t.cameraView).values({ part: input.slug, dir: input.view.dir, zoom: String(input.view.zoom) }).onConflictDoUpdate({ target: t.cameraView.part, set: { dir: input.view.dir, zoom: String(input.view.zoom) } });
       await tx.update(t.part).set({ state: 'draft', updatedBy: me.id }).where(eq(t.part.slug, input.slug));
       await audit(tx, me, 'part.place', input.slug, { nodes: before.map((n) => n.node), explode: old.explode }, input);

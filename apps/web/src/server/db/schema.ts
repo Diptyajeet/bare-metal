@@ -45,6 +45,7 @@ export const part = pgTable('part', {
 export const partPlacement = pgTable('part_placement', {
   car: text('car').notNull().references(() => car.slug, { onDelete: 'cascade' }), part: text('part').notNull().references(() => part.slug, { onDelete: 'cascade' }), system: text('system').notNull().references(() => system.slug), parent: text('parent'),
   position: integer('position').notNull(), explode: jsonb('explode').$type<Vec3>().notNull(), geometry: text('geometry').$type<Part['geometry']>().notNull(), variant: text('variant').$type<'xdrive'>(),
+  label: jsonb('label').$type<Vec3>(),
 }, (t) => [primaryKey({ columns: [t.car, t.part] }), index('placement_system').on(t.system)]);
 export const partLink = pgTable('part_link', { from: text('from_part').notNull().references(() => part.slug, { onDelete: 'cascade' }), to: text('to_part').notNull().references(() => part.slug, { onDelete: 'cascade' }), position: integer('position').notNull() }, (t) => [primaryKey({ columns: [t.from, t.to] }), index('part_link_to').on(t.to)]);
 

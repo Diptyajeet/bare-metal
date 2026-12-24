@@ -1,6 +1,6 @@
 import { releaseSchema, type Release } from '@bm/shared';
 
-export type NodeInfo = { pkg: string; pivot: number[]; min: number[]; max: number[]; tris: number; count: number; mat: string };
+export type NodeInfo = { pkg: string; pivot: number[]; min: number[]; max: number[]; tris: number; count: number; mat: string; /** Comes from a bought model. */ licensed?: boolean };
 export type Manifest = { packages: Record<string, { file: string; bytes: number; tris: number }>; nodes: Record<string, NodeInfo> };
 
 /** Everything that would make a published page wrong or empty. An empty list means the release may go out. */

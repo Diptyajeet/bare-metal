@@ -22,7 +22,7 @@ export type Quality = Tier | 'auto' | 'still';
 export type Units = 'metric' | 'imperial';
 type Ctx = {
   release: Release; view: View; send: (e: ViewEvent) => void; units: Units; setUnits: (u: Units) => void; quality: Quality; setQuality: (q: Quality) => void;
-  names: boolean; setNames: (on: boolean) => void; stage: Stage | null; highlight: (part: string | null) => void; sys: string | null; part: string | null; measured: string | null;
+  names: boolean; setNames: (on: boolean) => void; stage: Stage | null; highlight: (part: string | null) => void; sys: string | null; part: string | null; measured: string | null; member: boolean;
 };
 const WorkbenchContext = createContext<Ctx | null>(null);
 export function useWorkbench() {
@@ -39,7 +39,7 @@ export const remember = (k: string, v: string) => { document.cookie = `${k}=${v}
 
 const place = (path: string) => { const [, , sys, part] = path.split('/'); return !sys || sys === 'parts' || sys === 'tours' || sys === 'legal' ? { sys: null, part: null } : { sys, part: part ?? null }; };
 
-export function Workbench({ release, children, account, units: firstUnits, quality: firstQuality }: { release: Release; children: ReactNode; account: ReactNode; units: Units; quality: Quality }) {
+export function Workbench({ release, children, account, member, preview, units: firstUnits, quality: firstQuality }: { release: Release; children: ReactNode; account: ReactNode; member: boolean; preview: boolean; units: Units; quality: Quality }) {
   const path = usePathname();
   const router = useRouter();
   const at = useMemo(() => place(path), [path]);
@@ -147,7 +147,7 @@ export function Workbench({ release, children, account, units: firstUnits, quali
   const setUnits = (u: Units) => { setUnitsState(u); remember('units', u); };
   const setQuality = (q: Quality) => { setQualityState(q); remember('quality', q); };
   const highlight = useCallback((p: string | null) => stage?.highlight(p), [stage]);
-  const ctx: Ctx = { release, view, send, units, setUnits, quality, setQuality, names: showNames, setNames, stage, highlight, sys: at.sys, part: at.part, measured };
+  const ctx: Ctx = { release, view, send, units, setUnits, quality, setQuality, names: showNames, setNames, stage, highlight, sys: at.sys, part: at.part, measured, member };
   const is3D = quality !== 'still';
   const still = `/stills/${at.sys ?? 'home'}.jpg`;
 
@@ -157,8 +157,7 @@ export function Workbench({ release, children, account, units: firstUnits, quali
       <div className="bench" data-ready={drawn || undefined} data-tier={quality}>
         {(!is3D || (at.sys && !drawn)) && (
           // A plain image element: it must appear before any script runs.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={still} src={still} alt="" className="poster" fetchPriority="high" />
+          <picture key={still}><source media="(max-width: 820px)" srcSet={still.replace('.jpg', '-phone.jpg')} /><img src={still} alt="" className="poster" fetchPriority="high" /></picture>
         )}
         {is3D && boot && (
           <Viewer key={run} release={release} manifest={manifest} base={BASE} view={view} tier={quality} reduced={reduced} insets={insets} names={showNames} opening={boot.opening && run === 0}
@@ -199,7 +198,7 @@ export function Workbench({ release, children, account, units: firstUnits, quali
 
         {!(at.sys && !at.part && view.look !== 'structure') && <Legend style={narrow ? { top: 96, left: 14 } : { top: 72, right: insets.right + 20 }} />}
         <Tools style={narrow ? { right: 0, bottom: hasPanel ? Math.round(size.h * Math.min(0.6, sheet)) : 0 } : { right: hasPanel ? insets.right : 0 }} narrow={narrow} />
-        <p className="notice" style={{ left: '1.25rem', bottom: '0.15rem', right: insets.right + 20 }}>{NOTICE} <Link href="/about">About</Link></p>
+        <footer className="notice" style={{ left: '1.25rem', bottom: '0.15rem', right: insets.right + 20 }}>{NOTICE} <Link href="/about">About</Link></footer>
 
         {hover && !choice && (
           <div className="hover-name" style={{ transform: `translate(${Math.min(hover.x + 16, size.w - 230)}px, ${Math.max(60, hover.y - 38)}px)`, pointerEvents: armed ? 'auto' : 'none', zIndex: 26 }}>
@@ -214,6 +213,7 @@ export function Workbench({ release, children, account, units: firstUnits, quali
           </div>
         )}
         {opening && <button type="button" className="btn absolute right-5 bottom-24 z-30 bg-ink/70" onClick={() => { stage?.skipOpening(); endOpening(); }}>{m.skipOpening}</button>}
+        {preview && <p className="absolute left-1/2 top-2 z-40 -translate-x-1/2 rounded-sm bg-mark px-3 py-1.5 text-sm text-ink">Preview with drafts. <a href="/api/preview?token=off">End preview</a></p>}
         <div role="status" className="absolute left-1/2 top-16 z-30 -translate-x-1/2 text-sm">
           {!isOnline && <p className="rounded bg-plate px-3 py-2">{m.offline}</p>}
           {error === 'load' && isOnline && <p className="flex items-center gap-3 rounded bg-plate px-3 py-2">{m.loadFailed}<button type="button" className="btn" onClick={() => { setError(null); stage?.retry(); }}>{m.retry}</button></p>}
@@ -245,7 +245,7 @@ function Crumbs({ release, path }: { release: Release; path: string }) {
 
 /** Side panel on a wide screen, draggable sheet on a phone. */
 function Panel({ narrow, height, onSheet, path, children }: { narrow: boolean; height: number; onSheet: (share: number) => void; path: string; children: ReactNode }) {
-  const el = useRef<HTMLElement>(null);
+  const el = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const y = useRef(0);
   const full = height * 0.92;
@@ -261,13 +261,13 @@ function Panel({ narrow, height, onSheet, path, children }: { narrow: boolean; h
   useEffect(() => { body.current?.scrollTo(0, 0); }, [path]);
   const drag = useRef<{ from: number; at: number; t: number; v: number; moved: boolean } | null>(null);
   return (
-    <aside ref={el} className="panel" style={{ '--sheet': '46dvh' } as CSSProperties}>
+    <div ref={el} className="panel" style={{ '--sheet': '46dvh' } as CSSProperties}>
       <button type="button" className="handle" aria-label={m.sheet} aria-expanded={stop === 0}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { from: y.current, at: e.clientY, t: e.timeStamp, v: 0, moved: false }; }}
         onPointerMove={(e) => { const d = drag.current; if (!d) return; const n = Math.min(stops[2]!, Math.max(0, d.from + e.clientY - d.at)); d.v = (n - y.current) / Math.max(1, e.timeStamp - d.t); d.t = e.timeStamp; if (Math.abs(e.clientY - d.at) > 5) d.moved = true; put(n); }}
         onPointerUp={() => { const d = drag.current; drag.current = null; if (!d?.moved) return; const aim = y.current + d.v * 180; go(stops.reduce((b, s, i) => (Math.abs(s - aim) < Math.abs(stops[b]! - aim) ? i : b), 0)); }}
         onClick={(e) => { if (e.detail === 0 || !drag.current) { if (Math.abs(y.current - stops[stop]!) < 6) go(stop === 1 ? 0 : 1); } }} />
       <div ref={body} className="panel-body" tabIndex={-1}><main id="text">{children}</main></div>
-    </aside>
+    </div>
   );
 }

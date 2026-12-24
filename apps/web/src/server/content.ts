@@ -23,7 +23,7 @@ export async function seedIfEmpty(db: Db, content: Release = seed) {
     await tx.insert(t.source).values(content.sources);
     await tx.insert(t.system).values(content.systems.map((s, position) => ({ ...s, position })));
     await tx.insert(t.part).values(content.parts.map((p) => ({ slug: p.slug, name: p.name, what: p.what, does: p.does, simple: p.simple, engineer: p.engineer, whyText: p.why?.text ?? null, whySource: p.why?.source ?? null, synonyms: p.synonyms, materials: p.materials ?? null, oldSlugs: p.oldSlugs ?? [] })));
-    await tx.insert(t.partPlacement).values(content.parts.map((p, position) => ({ car: car.slug, part: p.slug, system: p.system, parent: p.parent ?? null, position, explode: p.explode, geometry: p.geometry, variant: p.variant ?? null })));
+    await tx.insert(t.partPlacement).values(content.parts.map((p, position) => ({ car: car.slug, part: p.slug, system: p.system, parent: p.parent ?? null, position, explode: p.explode, geometry: p.geometry, variant: p.variant ?? null, label: p.label ?? null })));
     await tx.insert(t.partLink).values(content.parts.flatMap((p) => p.links.map((to, position) => ({ from: p.slug, to, position }))));
     await tx.insert(t.nodeBinding).values(content.parts.flatMap((p) => p.nodes.map((node, position) => ({ node, part: p.slug, position }))));
     await tx.insert(t.cameraView).values(content.parts.filter((p) => p.view).map((p) => ({ part: p.slug, dir: p.view!.dir, zoom: String(p.view!.zoom) })));
@@ -62,7 +62,7 @@ export async function workingCopy(db: Db | Tx): Promise<Working> {
         return drop({
           slug: p.slug, name: p.name, system: at.system, parent: at.parent ?? undefined, nodes: nodes.filter((n) => n.part === p.slug).map((n) => n.node), what: p.what, does: p.does, simple: p.simple, engineer: p.engineer,
           why: p.whyText && p.whySource ? { text: p.whyText, source: p.whySource } : undefined, links: links.filter((l) => l.from === p.slug).map((l) => l.to), synonyms: p.synonyms, explode: at.explode, view: view && { dir: view.dir, zoom: Number(view.zoom) },
-          geometry: at.geometry, variant: at.variant ?? undefined, materials: p.materials ?? undefined, oldSlugs: p.oldSlugs.length ? p.oldSlugs : undefined,
+          geometry: at.geometry, variant: at.variant ?? undefined, label: at.label ?? undefined, materials: p.materials ?? undefined, oldSlugs: p.oldSlugs.length ? p.oldSlugs : undefined,
         });
       }),
       facts: facts.map((f): Fact => drop({ id: f.id, part: f.part, label: f.label, value: f.value, si: f.si ?? undefined, variant: f.variant, market: f.market, year: f.year, sources: factSources.filter((s) => s.fact === f.id).map((s) => s.source), note: f.note ?? undefined })),

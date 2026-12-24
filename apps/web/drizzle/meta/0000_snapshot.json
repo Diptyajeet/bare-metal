@@ -1,5 +1,5 @@
 {
-  "id": "3fa3b890-ec61-4732-9a5c-51ca652c95ce",
+  "id": "b05dfe09-c320-410c-96a2-278bcf074e9e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1360,6 +1360,12 @@
         "variant": {
           "name": "variant",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "label": {
+          "name": "label",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         }

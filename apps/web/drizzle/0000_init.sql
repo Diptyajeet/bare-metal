@@ -167,6 +167,7 @@ CREATE TABLE "part_placement" (
 	"explode" jsonb NOT NULL,
 	"geometry" text NOT NULL,
 	"variant" text,
+	"label" jsonb,
 	CONSTRAINT "part_placement_car_part_pk" PRIMARY KEY("car","part")
 );
 --> statement-breakpoint
