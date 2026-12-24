@@ -30,7 +30,7 @@ export function SearchBox() {
   const show = open && q.trim().length > 0;
   return (
     <div ref={box} className="relative">
-      <form action="/search" role="search" onSubmit={(e) => { const h = hits[at]; if (h) { e.preventDefault(); go(h); } }}>
+      <form action="/search" role="search" onSubmit={(e) => { /* the list can be a letter behind a fast typist */ const h = (late === q ? hits : search(release, q, 9))[at]; if (h) { e.preventDefault(); go(h); } }}>
         <label htmlFor={id} className="sr-only">{m.search}</label>
         <input ref={input} id={id} name="q" type="search" autoComplete="off" placeholder={m.search} className="field !min-h-[38px] w-[7.6rem] !bg-ink/80 text-[0.93rem] sm:w-56"
           role="combobox" aria-expanded={show} aria-controls={`${id}-list`} aria-activedescendant={show && hits[at] ? `${id}-${at}` : undefined}

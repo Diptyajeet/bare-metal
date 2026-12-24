@@ -68,7 +68,8 @@ function Scene(p: ViewerProps & { labels: RefObject<HTMLDivElement | null> }) {
       onError: (...a) => live.current.onError(...a), onSettled: () => live.current.onSettled(),
       onProgress: (done, total, first) => {
         latest = [done, total, first];
-        if (s.ready) { live.current.onProgress(...latest); return; }
+        // the stage reports its first progress while it is still being made
+        if (done === 0 || s.ready) { live.current.onProgress(...latest); return; }
         if (done !== 1) return;
         // the still picture stays until the shaders are built, so that they do not hold up the first clicks
         void (async () => {
