@@ -11,7 +11,7 @@ Milestones 1 to 4 of the brief are built: engine, all ten systems with every vie
 | Check | Last result |
 |---|---|
 | `pnpm test` | 47 passed |
-| `pnpm test:e2e` | 44 passed, Chromium without a window |
+| `pnpm test:e2e` | 45 passed, Chromium without a window |
 | `pnpm typecheck`, `pnpm lint`, `pnpm content:check` | clean |
 | `pnpm bench` | all targets met here; the laptop target is open |
 | `pnpm audit --prod` | no known problems |

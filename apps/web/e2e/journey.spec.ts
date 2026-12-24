@@ -107,6 +107,28 @@ test('units and reading level are remembered', async ({ page }) => {
   await page.goto('/m4/engine/crankshaft');
   await expect(page.getByRole('tab', { name: 'Engineer' })).toHaveAttribute('aria-selected', 'true');
 });
+test('no button is covered or cut off in laptop windows', async ({ page }) => {
+  // with 3D, because the still pictures have no tools
+  for (const url of ['/m4', '/m4/engine', '/m4/engine?run=1&cut=z0']) {
+    await open3d(page, url, 'low');
+    await expect(page.getByRole('button', { name: 'X-ray' })).toBeVisible();
+    for (const [width, height] of [[1536, 730], [1366, 768], [1366, 640], [1280, 720], [1280, 600], [1024, 768]] as const) {
+      await page.setViewportSize({ width, height });
+      const bad = () => page.evaluate(() => {
+        const panel = document.querySelector('.panel-body')?.getBoundingClientRect().left ?? innerWidth;
+        return [...document.querySelectorAll('a, button, input, select')].filter((e) => {
+          const r = e.getBoundingClientRect();
+          if (!r.width || e.closest('.panel-body, .labels') || (e as HTMLElement).innerText === 'Skip to the text') return false;
+          if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || (e.closest('.tools') && r.right > panel)) return true;
+          return [0.1, 0.5, 0.9].some((x) => { const top = document.elementFromPoint(r.x + r.width * x, r.y + r.height / 2); return !top || !(e.contains(top) || top.contains(e)); });
+        }).map((e) => e.textContent || e.getAttribute('aria-label') || e.id);
+      });
+      const overlap = () => page.evaluate(() => document.querySelector('.notice')!.getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.tools .rail')].map((e) => e.getBoundingClientRect().bottom)));
+      await expect.poll(overlap, { message: `notice at ${width} x ${height}`, timeout: 4000 }).toBeGreaterThanOrEqual(0);
+      await expect.poll(bad, { message: `${url} at ${width} x ${height}`, timeout: 4000 }).toEqual([]);
+    }
+  }
+});
 test.describe('on a phone', () => {
   const { defaultBrowserType: _, ...pixel } = devices['Pixel 7'];
   test.use(pixel);
