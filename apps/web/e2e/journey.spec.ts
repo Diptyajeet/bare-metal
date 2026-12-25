@@ -1,10 +1,10 @@
 import { devices, expect, test } from '@playwright/test';
-import { offsets, open3d, read, settled, still } from './help';
+import { SITE, offsets, open3d, read, settled, still } from './help';
 
 test('the opening can be skipped, and the car opens step by step and closes again', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.context().addCookies([{ name: 'quality', value: 'low', url: 'http://localhost' }]);
+  await page.context().addCookies([{ name: 'quality', value: 'low', url: SITE }]);
   await page.goto('/m4');
   await expect(page.getByRole('heading', { name: 'M4 Competition Coupé' })).toBeVisible();
   await page.getByRole('button', { name: 'Skip opening' }).click();
@@ -76,7 +76,7 @@ test('still pictures give the whole story without 3D', async ({ page }) => {
 });
 test('reduced motion jumps instead of flying', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.context().addCookies([{ name: 'quality', value: 'low', url: 'http://localhost' }]);
+  await page.context().addCookies([{ name: 'quality', value: 'low', url: SITE }]);
   await page.goto('/m4/engine');
   await settled(page);
   await expect(page.getByRole('button', { name: 'Skip opening' })).toHaveCount(0);

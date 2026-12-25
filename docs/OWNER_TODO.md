@@ -76,16 +76,21 @@ $env:BM_MODELS = "private"; pnpm dev
 
 The BMW badge and other marks must not be on the model without permission from BMW. Remove them in Blender first.
 
-## 5. Go online
+## 5. Online
 
-You need accounts for: a host for Next.js, a Postgres server, a mail service, and optionally Cloudflare. Check prices yourself; they change.
+Done: https://bare-metal-ten.vercel.app, on the free plans of Vercel and Neon. Every push to `main` updates it, including the database. Vercel's free plan is for personal, non-commercial use.
 
-1. Create the database. Set `DATABASE_URL` and run `pnpm db:migrate`. The first visit fills it with the content of this repository.
-2. Set the values from `.env.example` at your host. `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` are required.
-3. Set `OWNER_EMAIL` to your address. Sign up, open the link in the mail, switch on two-step sign-in, then open `/studio`.
-4. Let a timer call `POST /api/outbox` every few minutes with the header `Authorization: Bearer <CRON_SECRET>`.
-5. Check that your host sets `X-Forwarded-For` itself.
-6. Search engines are kept out (`robots` in `apps/web/src/app/layout.tsx`). Change that when you are ready.
+To open accounts there:
+
+1. Get a domain and a mail service with a simple JSON interface, such as Resend. Check prices yourself; they change.
+2. In the project settings at Vercel, under "Environment Variables", set `MAIL_URL`, `MAIL_KEY`, `MAIL_FROM`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (the address of the site) and `OWNER_EMAIL` (yours). `.env.example` explains each one. Then deploy again.
+3. Sign up, open the link in the mail, switch on two-step sign-in, then open `/studio`.
+4. Set `CRON_SECRET` and let a timer call `POST /api/outbox` every few minutes with the header `Authorization: Bearer <CRON_SECRET>`.
+5. Uploading models in the studio also needs Cloudflare, below, because files on the host do not last.
+
+Search engines are kept out (`robots` in `apps/web/src/app/layout.tsx`). Change that when you are ready.
+
+On another host: set `DATABASE_URL`, run `pnpm db:migrate` before each new version, and check that the host sets `X-Forwarded-For` itself.
 
 Cloudflare, optional:
 

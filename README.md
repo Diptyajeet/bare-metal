@@ -2,6 +2,8 @@
 
 <p align="center">Open a performance car in the browser, take it apart, and see how each piece works.</p>
 
+<p align="center"><a href="https://bare-metal-ten.vercel.app"><strong>Open the live site</strong></a></p>
+
 <p align="center">
   <a href="https://github.com/Diptyajeet/bare-metal/actions/workflows/ci.yml"><img alt="Checks" src="https://github.com/Diptyajeet/bare-metal/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-black">
@@ -13,7 +15,7 @@
 
 ![Opening the bonnet, taking the engine apart, putting it back and running it cut open](docs/images/journey.gif)
 
-Bare Metal is an interactive 3D guide to the BMW M4 Competition Coupé. It covers 125 parts in 10 systems, each with its own page, and 100 facts that name their source. It runs on your computer without any accounts; there is no public site yet.
+Bare Metal is an interactive 3D guide to the BMW M4 Competition Coupé. It covers 125 parts in 10 systems, each with its own page, and 100 facts that name their source. Try it at **[bare-metal-ten.vercel.app](https://bare-metal-ten.vercel.app)**, or run it on your own computer.
 
 > Independent educational project. Not affiliated with, sponsored by or approved by BMW AG. BMW and M model names are trademarks of BMW AG. The car shown is an original, simplified design.
 
@@ -146,6 +148,7 @@ The browser tests need a build and Chromium first; [CONTRIBUTING.md](CONTRIBUTIN
 - Connecting rod length, valve timing and valve lift are not published. The engine uses stand-ins.
 - All facts come from three publications by BMW. Independent sources are missing.
 - Only this one car exists. Quizzes, comparing cars, shared tours and an assistant are not built.
+- Accounts are closed on the live site, because it has no mail service yet. The garage and the content studio work when you run it yourself.
 - The site is in English only.
 
 ## Licence

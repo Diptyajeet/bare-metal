@@ -5,18 +5,19 @@ import path from 'node:path';
 
 type Read = { loaded: string[]; settled: boolean; opening: boolean; deg: number; geometries: number; textures: number; calls: number; cam: unknown };
 type W = Window & { stage: { read(): Read; offsets(): number } };
+export const SITE = process.env['LIVE_URL'] ?? 'http://localhost';
 export const PASSWORD = 'quiet river seven lamps';
 
 /** 3D without the opening film. */
 export async function open3d(page: Page, url: string, quality = process.env['CI'] ? 'low' : 'medium') {
-  await page.context().addCookies([{ name: 'quality', value: quality, url: 'http://localhost' }]);
+  await page.context().addCookies([{ name: 'quality', value: quality, url: SITE }]);
   await page.addInitScript(() => sessionStorage.setItem('opened', '1'));
   await page.goto(url);
 }
 export const settled = (page: Page) => page.waitForFunction(() => { const s = (window as unknown as W).stage?.read(); return s && s.loaded.length > 0 && s.settled; });
 export const read = (page: Page) => page.evaluate(() => (window as unknown as W).stage.read());
 export const offsets = (page: Page) => page.evaluate(() => (window as unknown as W).stage?.offsets() ?? -1);
-export const still = (page: Page) => page.context().addCookies([{ name: 'quality', value: 'still', url: 'http://localhost' }]);
+export const still = (page: Page) => page.context().addCookies([{ name: 'quality', value: 'still', url: SITE }]);
 
 const box = path.join(import.meta.dirname, '../.data/test/mail');
 export async function mailTo(address: string, subject: RegExp) {

@@ -24,3 +24,5 @@ Each entry: what was chosen, and why. Newest last.
 20. **The build never opens the database.** Several build workers opened the empty local one at the same time, and a fresh clone could not be built.
 21. **On GitHub, browser tests run one at a time on three machines.** Without a graphics card the 3D view reaches about 3 pictures a second, and two tests at once starve each other.
 22. **The address is not written while another page is loading.** Next.js drops a page change when the address is replaced in the meantime. On a computer without a graphics card, "Put it back together" got stuck in 3 of 9 tries before this, and in none of 6 after.
+23. **Accounts stay closed on a real server without a mail service.** Nobody could confirm an address, so sign-up would be a dead end. `accountsOpen` in `server/mail.ts` decides, and accounts open by themselves once the mail settings exist.
+24. **The host updates the database during the build, but only for the public site.** A preview of a branch must not change what visitors use. `scripts/host-build.mjs`

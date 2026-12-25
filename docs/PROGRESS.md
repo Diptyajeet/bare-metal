@@ -6,12 +6,15 @@ For whoever continues. Read this first, then DECISIONS.md.
 
 Milestones 1 to 4 of the brief are built: engine, all ten systems with every view mode, accounts with the garage, and the content studio. Milestones 5 to 8 have not been started: second car, quizzes, shared tours, timeline, assistant.
 
+The site is online at https://bare-metal-ten.vercel.app (Vercel, with a Neon Postgres database, both in Singapore). Every push to `main` puts a new version online. Accounts are closed there until a mail service is set.
+
 ## Checks
 
 | Check | Last result |
 |---|---|
-| `pnpm test` | 47 passed |
+| `pnpm test` | 48 passed |
 | `pnpm test:e2e` | 45 passed, Chromium without a window |
+| The same journey, accessibility and picture tests against the live site, 2026-12-25 | 35 of 36 passed. The sign-in picture differs on purpose: accounts are closed there |
 | `pnpm typecheck`, `pnpm lint`, `pnpm content:check` | clean |
 | `pnpm bench` | all targets met here; the laptop target is open |
 | `pnpm audit --prod` | no known problems |
