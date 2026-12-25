@@ -11,7 +11,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { getDb, type Db } from './db';
 import * as t from './db/schema';
-import { mailer } from './mail';
+import { accountsOpen, mailer } from './mail';
 import { secret } from './tokens';
 
 export const ORIGIN = process.env['BETTER_AUTH_URL'] ?? `http://localhost:${process.env['PORT'] ?? 3210}`;
@@ -45,6 +45,7 @@ export const getAuth = () => (keep.bmAuth ??= getDb().then(build));
 
 export type Me = { id: string; name: string; email: string; role: t.Role; twoFactor: boolean };
 export const currentUser = cache(async (): Promise<Me | null> => {
+  if (!accountsOpen()) return null;
   const s = await (await getAuth()).api.getSession({ headers: await headers() });
   if (!s) return null;
   // the role is read fresh, so taking a role away works at once

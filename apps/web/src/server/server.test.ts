@@ -30,6 +30,16 @@ beforeAll(async () => {
   await db.insert(t.user).values([{ ...ann, email: 'ann@example.com' }, { id: 'ben', name: 'Ben', email: 'ben@example.com' }]).onConflictDoNothing();
 }, 60000);
 
+describe('accounts', () => {
+  it('stay closed on a real server without a mail service', async () => {
+    const { accountsOpen } = await import('./mail');
+    vi.stubEnv('DATABASE_URL', ''); expect(accountsOpen()).toBe(true);
+    vi.stubEnv('DATABASE_URL', 'postgres://x'); expect(accountsOpen()).toBe(false);
+    vi.stubEnv('MAIL_URL', 'https://mail.test'); vi.stubEnv('MAIL_KEY', 'k'); expect(accountsOpen()).toBe(false);
+    vi.stubEnv('MAIL_FROM', 'a@mail.test'); expect(accountsOpen()).toBe(true);
+    vi.unstubAllEnvs();
+  });
+});
 describe('releases', () => {
   it('store the content without losing anything', async () => {
     const clean = (x: unknown) => JSON.parse(JSON.stringify(x)) as unknown;

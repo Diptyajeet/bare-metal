@@ -4,9 +4,11 @@ import { currentUser } from '@/server/auth';
 import { getDb } from '@/server/db';
 import { garageItem } from '@/server/db/schema';
 import { getNote } from '@/server/garage';
+import { accountsOpen } from '@/server/mail';
 import { PartTools } from './member-client';
 
 export async function PartActions({ part, path }: { part: string; path: string }) {
+  if (!accountsOpen()) return null;
   const me = await currentUser();
   if (!me) return <p className="mt-4 text-sm text-soft"><Link href={`/sign-in?next=${path}`}>Sign in</Link> to save this part, keep a private note or suggest a correction.</p>;
   const db = await getDb();

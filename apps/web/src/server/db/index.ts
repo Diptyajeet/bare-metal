@@ -14,7 +14,7 @@ export async function openDatabase(url = process.env['DATABASE_URL'], dir = path
   if (url) {
     const [{ drizzle }, { default: postgres }] = await Promise.all([import('drizzle-orm/postgres-js'), import('postgres')]);
     // migrations are run by "pnpm db:migrate" before a new version starts, not by every server
-    return drizzle(postgres(url, { max: Number(process.env['DATABASE_POOL'] ?? 10) }), { schema }) as unknown as Db;
+    return drizzle(postgres(url, { max: Number(process.env['DATABASE_POOL'] ?? 10), idle_timeout: 20 }), { schema }) as unknown as Db;
   }
   const [{ drizzle }, { migrate }, { PGlite }, { pg_trgm }, fs] = await Promise.all([import('drizzle-orm/pglite'), import('drizzle-orm/pglite/migrator'), import('@electric-sql/pglite'), import('@electric-sql/pglite/contrib/pg_trgm'), import('node:fs')]);
   if (!dir.startsWith('memory://')) fs.mkdirSync(dir, { recursive: true });

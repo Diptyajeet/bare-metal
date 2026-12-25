@@ -22,6 +22,8 @@ const http = (url: string, key: string, from: string): Mailer => ({
     if (!r.ok) report.error('mail.failed', new Error(`Mail service answered ${r.status}`));
   },
 });
+/** On a real server nobody can confirm an address without a mail service, so accounts stay closed until one is set. */
+export const accountsOpen = () => !process.env['DATABASE_URL'] || !!(process.env['MAIL_URL'] && process.env['MAIL_KEY'] && process.env['MAIL_FROM']);
 export function mailer(): Mailer {
   const { MAIL_URL: url, MAIL_KEY: key, MAIL_FROM: from } = process.env as Record<string, string | undefined>;
   return url && key && from ? http(url, key, from) : local;
