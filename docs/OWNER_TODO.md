@@ -4,7 +4,7 @@ In order. The site works on your computer without any of this.
 
 ## 1. Choose a licence for this repository
 
-There is no licence file, so nobody else may use the code. If you want to share it, add one.
+Done: MIT, in `LICENSE`.
 
 ## 2. Test on your laptop
 
@@ -31,7 +31,7 @@ Also try these by hand. A script cannot judge them:
 
 ## 3. GitHub
 
-Done: https://github.com/Diptyajeet/bare-metal. The checks run on every push. On the repository page, the gear next to "About" lets you add a description and topics.
+Done: https://github.com/Diptyajeet/bare-metal. The checks run on every push.
 
 ## 4. Buy a licensed M4 model (optional)
 

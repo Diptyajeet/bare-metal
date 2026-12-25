@@ -150,4 +150,4 @@ The browser tests need a build and Chromium first; [CONTRIBUTING.md](CONTRIBUTIN
 
 ## Licence
 
-No licence has been chosen yet, so all rights are reserved. The Archivo typeface has its own licence; see [CREDITS.md](docs/CREDITS.md).
+[MIT](LICENSE). You may use, change and share the code, 3D models and pictures if you keep the copyright notice. The Archivo typeface has its own licence; see [CREDITS.md](docs/CREDITS.md). The licence gives no rights to BMW trademarks.
